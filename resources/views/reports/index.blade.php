@@ -13,35 +13,35 @@
 @section('content')
 {{-- Controls --}}
 <div class="bg-white rounded-xl border border-slate-200 p-4 mb-5 shadow-sm">
-    <form method="GET" class="flex flex-wrap gap-3 items-end">
-        <div>
+    <form method="GET" class="flex flex-wrap gap-4 items-end">
+        <div class="w-full sm:w-44">
             <label class="block text-xs font-medium text-slate-600 mb-1">Period</label>
             <select name="period" onchange="this.form.submit()"
-                    class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                    class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2.5 pr-8 focus:outline-none focus:ring-2 focus:ring-indigo-300">
                 <option value="monthly"  {{ $period==='monthly'  ? 'selected' : '' }}>Monthly (Day-wise)</option>
                 <option value="weekly"   {{ $period==='weekly'   ? 'selected' : '' }}>Weekly</option>
                 <option value="annual"   {{ $period==='annual'   ? 'selected' : '' }}>Annual (Month-wise)</option>
             </select>
         </div>
         @if($period !== 'annual')
-        <div>
+        <div class="w-full sm:w-32">
             <label class="block text-xs font-medium text-slate-600 mb-1">Month</label>
-            <select name="month" class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <select name="month" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2.5 pr-8 focus:outline-none focus:ring-2 focus:ring-indigo-300">
                 @foreach(range(1,12) as $m)
                     <option value="{{ $m }}" {{ $month == $m ? 'selected' : '' }}>{{ date('F', mktime(0,0,0,$m,1)) }}</option>
                 @endforeach
             </select>
         </div>
         @endif
-        <div>
+        <div class="w-full sm:w-24">
             <label class="block text-xs font-medium text-slate-600 mb-1">Year</label>
-            <select name="year" class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <select name="year" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2.5 pr-8 focus:outline-none focus:ring-2 focus:ring-indigo-300">
                 @foreach($years as $y)
                     <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                 @endforeach
             </select>
         </div>
-        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium">View</button>
+        <button type="submit" class="h-[42px] bg-indigo-600 hover:bg-indigo-700 text-white px-5 rounded-lg text-sm font-medium">View</button>
     </form>
 </div>
 
