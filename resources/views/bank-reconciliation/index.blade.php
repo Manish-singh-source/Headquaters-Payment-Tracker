@@ -29,6 +29,9 @@
                     <input type="file" name="statement_file" required accept=".xlsx,.xls,.csv"
                            class="w-full text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                     <p class="text-xs text-slate-400 mt-1">Columns: Date, Narration, Debit, Credit, Balance</p>
+                    <a href="{{ route('bank-reconciliation.sample') }}" class="inline-flex items-center mt-2 text-xs font-medium text-indigo-600 hover:text-indigo-800">
+                        Download sample Excel file
+                    </a>
                 </div>
                 <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
                     Upload & Auto-Match

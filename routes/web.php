@@ -34,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Bank Reconciliation
     Route::get('/bank-reconciliation', [BankReconciliationController::class, 'index'])->name('bank-reconciliation.index');
+    Route::get('/bank-reconciliation/sample', [BankReconciliationController::class, 'downloadSample'])->name('bank-reconciliation.sample');
     Route::post('/bank-reconciliation/upload', [BankReconciliationController::class, 'upload'])->name('bank-reconciliation.upload');
     Route::get('/bank-reconciliation/{bankStatement}', [BankReconciliationController::class, 'show'])->name('bank-reconciliation.show');
     Route::post('/bank-reconciliation/adjustment', [BankReconciliationController::class, 'manualAdjustment'])->name('bank-reconciliation.adjustment');

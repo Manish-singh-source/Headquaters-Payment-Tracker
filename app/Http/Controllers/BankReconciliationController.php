@@ -8,6 +8,7 @@ use App\Models\BankStatement;
 use App\Models\BankStatementItem;
 use App\Models\Payment;
 use App\Models\Receipt;
+use App\Exports\BankStatementSampleExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
@@ -22,6 +23,11 @@ class BankReconciliationController extends Controller
             ->paginate(10);
 
         return view('bank-reconciliation.index', compact('bankAccounts', 'statements'));
+    }
+
+    public function downloadSample()
+    {
+        return Excel::download(new BankStatementSampleExport, 'bank-statement-sample.xlsx');
     }
 
     public function upload(Request $request)
