@@ -16,7 +16,7 @@
 {{-- KPI Cards --}}
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
 
-    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <a href="{{ route('bank-reconciliation.index') }}" class="block bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 hover:shadow-md transition-all">
         <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Balance</span>
             <div class="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
@@ -24,10 +24,10 @@
             </div>
         </div>
         <div class="text-2xl font-bold text-slate-800">₹{{ number_format($totalBalance, 2) }}</div>
-        <div class="text-xs text-slate-400 mt-1">Across {{ $bankAccounts->count() }} bank account(s)</div>
-    </div>
+        <div class="text-xs text-slate-400 mt-1">Across {{ $bankAccounts->count() }} bank account(s) · View bank reconciliation</div>
+    </a>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div onclick="window.location='{{ route('payments.index', ['status' => 'pending']) }}'" role="link" tabindex="0" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-yellow-300 hover:shadow-md transition-all cursor-pointer">
         <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Pending Approvals</span>
             <div class="w-8 h-8 bg-yellow-50 rounded-lg flex items-center justify-center">
@@ -38,7 +38,7 @@
         <div class="text-xs text-slate-400 mt-1">₹{{ number_format($pendingPayments->sum('amount_to_release'), 2) }} total</div>
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div onclick="window.location='{{ route('payments.index', ['status' => 'paid', 'from_date' => today()->toDateString(), 'to_date' => today()->toDateString()]) }}'" role="link" tabindex="0" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-red-300 hover:shadow-md transition-all cursor-pointer">
         <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Today Payments</span>
             <div class="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center">
@@ -49,7 +49,7 @@
         <div class="text-xs text-slate-400 mt-1">Paid out today</div>
     </div>
 
-    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+    <div onclick="window.location='{{ route('receipts.index', ['from_date' => today()->toDateString(), 'to_date' => today()->toDateString()]) }}'" role="link" tabindex="0" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:border-green-300 hover:shadow-md transition-all cursor-pointer">
         <div class="flex items-center justify-between mb-3">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Today Receipts</span>
             <div class="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
