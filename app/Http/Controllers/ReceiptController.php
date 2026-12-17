@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BankAccount;
+use App\Models\Receipt;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class ReceiptController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Receipt::with('createdBy', 'bankAccount')->orderBy('receipt_date', 'desc');
+
+        if ($request->search) {
+            $query->where(function ($q) use ($request) {
+                $q->where('debtor', 'like', "%{$request->search}%")
+                  ->orWhere('receipt_number', 'like', "%{$request->search}%")
+                  ->orWhere('reference_number', 'like', "%{$request->search}%");
+            });
+        }
+        if ($request->from_date) {
+            $query->whereDate('receipt_date', '>=', $request->from_date);
+        }
+        if ($request->to_date) {
+            $query->whereDate('receipt_date', '<=', $request->to_date);
+        }
+
+        $receipts = $query->paginate(20)->withQueryString();
+        $bankAccounts = BankAccount::where('is_active', true)->get();
+
+        return view('receipts.index', compact('receipts', 'bankAccounts'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'receipt_date'     => 'required|date',
+            'debtor'           => 'required|string|max:255',
+            'amount'           => 'required|numeric|min:0.01',
+            'reference_number' => 'nullable|string|max:100',
+            'bank_account_id'  => 'required|exists:bank_accounts,id',
+            'remarks'          => 'nullable|string',
+        ]);
+
+        $validated['receipt_number'] = Receipt::generateNumber();
+        $validated['created_by'] = Auth::id();
+
+        Receipt::create($validated);
+
+        return back()->with('success', 'Receipt added successfully.');
+    }
+
+    public function destroy(Receipt $receipt)
+    {
+        $receipt->delete();
+        return back()->with('success', 'Receipt deleted.');
+    }
+}
