@@ -7,7 +7,8 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'DejaVu Sans', Arial, sans-serif;
+            /* Use a Dompdf built-in font so PDF text renders consistently on shared hosting. */
+            font-family: Helvetica, Arial, sans-serif;
             font-size: 11px;
             color: #1e293b;
             padding: 35px 40px;
@@ -152,7 +153,7 @@
             font-size: 14px;
             font-weight: bold;
             color: #1e293b;
-            font-family: 'Courier New', monospace;
+            font-family: Courier, monospace;
             margin-top: 2px;
         }
 
