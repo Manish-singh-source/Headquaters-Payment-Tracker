@@ -166,6 +166,7 @@
                     <th style="background:transparent; padding:0.4rem 0.75rem 0.4rem 0; color:#555;">Pay to</th>
                     <th style="background:transparent; padding:0.4rem 0.75rem; color:#555;">Approved by</th>
                     <th style="background:transparent; padding:0.4rem 0 0.4rem 0.75rem; color:#555; text-align:right;">Amount</th>
+                    <th style="background:transparent; padding:0.4rem 0 0.4rem 0.75rem; color:#555; text-align:center;">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -176,6 +177,7 @@
                 </td>
                 <td style="padding:0.5rem 0.75rem; color:#aaa; border-bottom:1px solid #1a1a1a;">{{ $p->approvedBy?->name ?? 'Imported' }}</td>
                 <td style="padding:0.5rem 0 0.5rem 0.75rem; text-align:right; font-weight:600; color:#e0e0e0; border-bottom:1px solid #1a1a1a;">₹{{ number_format($p->amount_to_release, 2) }}</td>
+                <td style="padding:0.5rem 0 0.5rem 0.75rem; text-align:center; border-bottom:1px solid #1a1a1a;"><a href="{{ route('payments.show', $p) }}" style="color:#F5C518; font-size:0.75rem;">View</a></td>
             </tr>
             @endforeach
             </tbody>
@@ -199,6 +201,7 @@
                     <th style="text-align:right;">Paid</th>
                     <th style="text-align:right;">Closing</th>
                     <th style="text-align:right;">Entries</th>
+                    <th style="text-align:center;">Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -212,6 +215,7 @@
                 <td style="text-align:right; font-weight:500; color:{{ $day['paid'] > 0 ? '#f87171' : '#2a2a2a' }};">{{ $day['paid'] > 0 ? '₹'.number_format($day['paid'],2) : '' }}</td>
                 <td style="text-align:right; font-weight:600; color:{{ $isToday ? '#F5C518' : '#ccc' }};">{{ $day['closing'] > 0 ? '₹'.number_format($day['closing'],2) : '' }}</td>
                 <td style="text-align:right; color:#888;">{{ $day['entries'] > 0 ? $day['entries'] : '' }}</td>
+                <td style="text-align:center;"><a href="{{ route('daily-tracker.index', ['from_date' => \Carbon\Carbon::today()->subDays($i)->toDateString(), 'to_date' => \Carbon\Carbon::today()->subDays($i)->toDateString()]) }}" style="color:#F5C518; font-size:0.75rem;">View</a></td>
             </tr>
             @endforeach
             </tbody>

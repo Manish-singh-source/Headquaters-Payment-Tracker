@@ -29,6 +29,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Receipts
     Route::get('/receipts', [ReceiptController::class, 'index'])->middleware('area:receipts')->name('receipts.index');
     Route::post('/receipts', [ReceiptController::class, 'store'])->middleware('area:receipts')->name('receipts.store');
+    Route::get('/receipts/{receipt}/edit', [ReceiptController::class, 'edit'])->middleware('area:receipts')->name('receipts.edit');
+    Route::put('/receipts/{receipt}', [ReceiptController::class, 'update'])->middleware('area:receipts')->name('receipts.update');
+    Route::get('/receipts/{receipt}', [ReceiptController::class, 'show'])->middleware('area:receipts')->name('receipts.show');
     Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->middleware('area:receipts')->name('receipts.destroy');
 
     // Daily Tracker

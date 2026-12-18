@@ -53,6 +53,40 @@ class ReceiptController extends Controller
         return back()->with('success', 'Receipt added successfully.');
     }
 
+    public function show(Receipt $receipt)
+    {
+        $receipt->load('createdBy', 'bankAccount');
+
+        return view('receipts.show', compact('receipt'));
+    }
+
+    public function edit(Receipt $receipt)
+    {
+        abort_unless(Auth::user()->canManageReceipts(), 403);
+
+        $bankAccounts = BankAccount::where('is_active', true)->get();
+
+        return view('receipts.edit', compact('receipt', 'bankAccounts'));
+    }
+
+    public function update(Request $request, Receipt $receipt)
+    {
+        abort_unless(Auth::user()->canManageReceipts(), 403);
+
+        $validated = $request->validate([
+            'receipt_date'     => 'required|date',
+            'debtor'           => 'required|string|max:255',
+            'amount'           => 'required|numeric|min:0.01',
+            'reference_number' => 'nullable|string|max:100',
+            'bank_account_id'  => 'required|exists:bank_accounts,id',
+            'remarks'          => 'nullable|string',
+        ]);
+
+        $receipt->update($validated);
+
+        return redirect()->route('receipts.show', $receipt)->with('success', 'Receipt updated successfully.');
+    }
+
     public function destroy(Receipt $receipt)
     {
         abort_unless(Auth::user()->canManageReceipts(), 403);

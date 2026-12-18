@@ -23,6 +23,8 @@ class DailyTrackerController extends Controller
             ->when($search, fn($q) => $q->where('payee', 'like', "%$search%"))
             ->get()
             ->map(fn($p) => [
+                'id'          => $p->id,
+                'view_url'    => route('payments.show', $p),
                 'date'        => $p->paid_at->toDateString(),
                 'type'        => 'payment',
                 'description' => $p->payee . ' (' . $p->payment_number . ')',
@@ -37,6 +39,8 @@ class DailyTrackerController extends Controller
             ->when($search, fn($q) => $q->where('debtor', 'like', "%$search%"))
             ->get()
             ->map(fn($r) => [
+                'id'          => $r->id,
+                'view_url'    => route('receipts.show', $r),
                 'date'        => $r->receipt_date->toDateString(),
                 'type'        => 'receipt',
                 'description' => $r->debtor . ' (' . $r->receipt_number . ')',
@@ -50,6 +54,8 @@ class DailyTrackerController extends Controller
             ->whereBetween('adjustment_date', [$fromDate, $toDate])
             ->get()
             ->map(fn($a) => [
+                'id'          => $a->id,
+                'view_url'    => null,
                 'date'        => $a->adjustment_date->toDateString(),
                 'type'        => 'adjustment',
                 'description' => $a->description,

@@ -68,6 +68,7 @@
                 <th style="text-align:right;">Debit (₹)</th>
                 <th style="text-align:right;">Credit (₹)</th>
                 <th style="text-align:right;">Balance (₹)</th>
+                <th style="text-align:center;">Action</th>
             </tr>
         </thead>
         <tbody>
@@ -81,7 +82,7 @@
             @endphp
             {{-- Day header row --}}
             <tr style="background:#1a1500; border-top:1px solid #2a2200;">
-                <td colspan="7" style="padding:0.5rem 1rem;">
+                <td colspan="8" style="padding:0.5rem 1rem;">
                     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
                         <span style="font-weight:700; color:{{ $isToday ? '#F5C518' : '#e0e0e0' }}; font-size:0.85rem;">
                             {{ \Carbon\Carbon::parse($date)->format('d M Y') }}
@@ -125,10 +126,17 @@
                 <td style="padding:0.55rem 1rem; text-align:right; font-weight:700; color:{{ $entry['balance'] >= 0 ? '#e0e0e0' : '#f87171' }};">
                     ₹{{ number_format($entry['balance'], 2) }}
                 </td>
+                <td style="padding:0.55rem 1rem; text-align:center;">
+                    @if($entry['view_url'])
+                        <a href="{{ $entry['view_url'] }}" class="text-xs" style="color:#F5C518;">View</a>
+                    @else
+                        <span style="color:#555;">—</span>
+                    @endif
+                </td>
             </tr>
             @endforeach
         @empty
-            <tr><td colspan="7" style="padding:3rem; text-align:center; color:#555; font-size:0.85rem;">No transactions in this period</td></tr>
+            <tr><td colspan="8" style="padding:3rem; text-align:center; color:#555; font-size:0.85rem;">No transactions in this period</td></tr>
         @endforelse
         </tbody>
     </table>
