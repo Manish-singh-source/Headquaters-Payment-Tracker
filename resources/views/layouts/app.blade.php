@@ -84,6 +84,9 @@
 
         /* Shared data-table controls */
         .data-table-scroll { overflow-x: auto; }
+        .data-table-scroll > table { min-width: 640px; }
+        .data-table-scroll > table td:last-child,
+        .data-table-scroll > table th:last-child { white-space: nowrap; }
         .data-table-toolbar { display:flex; align-items:flex-end; gap:0.75rem; flex-wrap:wrap; padding:0.75rem 1rem; background:#161616; border-bottom:1px solid #222; }
         .data-table-search { display:flex; align-items:center; gap:0.5rem; margin:0; color:#777; font-size:0.72rem; text-transform:uppercase; letter-spacing:.05em; }
         .data-table-search input { width: min(18rem, 70vw) !important; padding:.4rem .65rem !important; font-size:.8rem !important; text-transform:none; letter-spacing:normal; }
@@ -195,6 +198,34 @@
             .desktop-nav { display: none !important; }
             .mobile-nav { display: flex; }
         }
+
+        /* Phone layout: keep the shell compact and let wide tables scroll inside their card. */
+        @media (max-width: 640px) {
+            body { overflow-x: hidden; }
+            .app-topbar { gap: .5rem !important; padding: .65rem .75rem !important; }
+            .app-topbar > div:first-child { gap: .45rem !important; }
+            .app-topbar > div:first-child > div:nth-child(2) { display: none; }
+            .app-topbar > div:first-child > div:nth-child(3) { display: none; }
+            .app-topbar .page-heading { font-size: .85rem !important; }
+            .app-topbar .page-breadcrumb { display: none; }
+            .app-header-actions { gap: .45rem !important; }
+            .app-header-actions .header-date { display: none; }
+            .app-header-actions > a, .app-header-actions > button { padding: .45rem .6rem !important; font-size: .72rem !important; white-space: nowrap; }
+            .mobile-nav { padding: .5rem .75rem !important; }
+            .app-main { padding: 1rem .75rem !important; min-height: calc(100vh - 105px) !important; }
+            .data-table-scroll { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+            .data-table-scroll > table { min-width: 640px; }
+            .data-table-toolbar { padding: .65rem .75rem; gap: .55rem; }
+            .data-table-pagination { justify-content: center; padding: .6rem .75rem; }
+            .data-table-search input { min-height: 2.25rem; }
+            .btn-gold, .btn-dark, .btn-green, .btn-red { min-height: 2.25rem; justify-content: center; }
+            .grid { gap: .75rem !important; }
+            .rounded-xl { border-radius: .65rem !important; }
+            main form[style*="display:flex"] { width: 100%; }
+            main form[style*="display:flex"] > div { flex: 1 1 100%; }
+            main form[style*="display:flex"] > button,
+            main form[style*="display:flex"] > a { flex: 1 1 auto; }
+        }
     </style>
 </head>
 <body>
@@ -205,7 +236,7 @@
 <header style="background:#111; border-bottom:1px solid #1f1f1f; position:sticky; top:0; z-index:100;">
 
     {{-- Logo row --}}
-    <div style="display:flex; align-items:center; gap:1rem; padding:0.75rem 1.5rem; border-bottom:1px solid #1a1a1a;">
+    <div class="app-topbar" style="display:flex; align-items:center; gap:1rem; padding:0.75rem 1.5rem; border-bottom:1px solid #1a1a1a;">
         <div style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
             <div style="width:2.25rem; height:2.25rem; background:#F5C518; border-radius:0.5rem; overflow:hidden; shrink:0; flex-shrink:0;">
                 <img src="{{ asset('logo.jpg') }}" alt="IIPL" style="width:100%; height:100%; object-fit:contain;">
@@ -224,7 +255,7 @@
         </div>
 
         {{-- Right side --}}
-        <div style="display:flex; align-items:center; gap:1rem; flex-shrink:0;">
+        <div class="app-header-actions" style="display:flex; align-items:center; gap:1rem; flex-shrink:0;">
             @yield('header-actions')
             <div class="header-date" style="font-size:0.78rem; color:#555;">{{ now()->format('d M Y') }}</div>
             <div style="display:flex; align-items:center; gap:0.5rem;">
@@ -302,6 +333,7 @@
             @if(auth()->user()->canAccess('receipts'))<a href="{{ route('receipts.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('receipts.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Receipts</a>@endif
             @if(auth()->user()->canAccess('reports'))<a href="{{ route('reports.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('reports.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Summary</a>@endif
             @if(auth()->user()->canAccess('bank-reconciliation'))<a href="{{ route('bank-reconciliation.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('bank-reconciliation.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none;">Bank reconciliation</a>@endif
+            @if(auth()->user()->isAdmin() || auth()->user()->isDirector())<a href="{{ route('settings.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('settings.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none;">Settings</a>@endif
         </div>
     </div>
 </header>
@@ -322,7 +354,7 @@
 @endif
 
 {{-- Page content --}}
-<main style="padding:1.5rem; min-height:calc(100vh - 120px);">
+<main class="app-main" style="padding:1.5rem; min-height:calc(100vh - 120px);">
     @yield('content')
 </main>
 
