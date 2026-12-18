@@ -9,153 +9,322 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <style>
+        *, *::before, *::after { box-sizing: border-box; }
         [x-cloak] { display: none !important; }
-        .sidebar-link { @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-slate-300 hover:bg-slate-700 hover:text-white transition-all duration-150 text-sm font-medium; }
-        .sidebar-link.active { @apply bg-indigo-600 text-white shadow-md; }
-        .sidebar-group { @apply px-3 mb-1 mt-4 text-xs font-semibold text-slate-500 uppercase tracking-wider; }
+
+        body { background: #0d0d0d; color: #e0e0e0; font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; }
+        /* Keep paragraph copy readable on the dark dashboard theme. Inline and
+           utility text colors are intentionally overridden for all app pages. */
+        p, main p { color: #fff !important; }
+
+        /* ── Top nav tabs ── */
+        .nav-tab {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.8rem 1rem; font-size: 0.9rem; font-weight: 600;
+            color: #e8e8e8 !important; border-bottom: 2px solid transparent;
+            transition: color 150ms, border-color 150ms;
+            white-space: nowrap; text-decoration: none;
+        }
+        .nav-tab:hover { color: #fff !important; background: #181818; }
+        .nav-tab.active { color: #F5C518 !important; border-bottom-color: #F5C518; font-weight: 700; }
+
+        /* Header copy must remain readable against the near-black shell. */
+        header .page-heading { color:#fff !important; font-size:1rem; font-weight:700; }
+        header .page-breadcrumb { color:#aaa !important; font-size:.8rem; }
+        header .brand-subtitle, header .header-date, header .user-role { color:#aaa !important; }
+        header .header-user-name { color:#fff !important; }
+
+        /* ── Dark form controls (apply globally) ── */
+        input:not([type=checkbox]):not([type=radio]),
+        select, textarea {
+            background: #1a1a1a !important;
+            border: 1px solid #2e2e2e !important;
+            color: #e0e0e0 !important;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+            outline: none;
+            transition: border-color 150ms;
+            width: 100%;
+        }
+        input:not([type=checkbox]):not([type=radio]):focus,
+        select:focus, textarea:focus {
+            border-color: #F5C518 !important;
+            box-shadow: 0 0 0 2px rgba(245,197,24,0.15);
+        }
+        input::placeholder, textarea::placeholder { color: #555 !important; }
+        select option { background: #1a1a1a; color: #e0e0e0; }
+        label { font-size: 0.8125rem; color: #888; font-weight: 500; display: block; margin-bottom: 0.375rem; }
+
+        /* ── Dark cards / panels ── */
+        .card {
+            background: #161616;
+            border: 1px solid #222;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 0.875rem 1.25rem;
+            border-bottom: 1px solid #222;
+            font-size: 0.875rem; font-weight: 600; color: #ccc;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+
+        /* ── Tables ── */
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        thead th {
+            padding: 0.625rem 1rem; text-align: left;
+            font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.06em; color: #666;
+            background: #131313; border-bottom: 1px solid #222;
+        }
+        tbody tr { border-bottom: 1px solid #1a1a1a; transition: background 120ms; }
+        tbody tr:hover { background: #181818; }
+        tbody td { padding: 0.65rem 1rem; color: #ccc; font-size: 0.85rem; }
+
+        /* Shared data-table controls */
+        .data-table-scroll { overflow-x: auto; }
+        .data-table-toolbar { display:flex; align-items:flex-end; gap:0.75rem; flex-wrap:wrap; padding:0.75rem 1rem; background:#161616; border-bottom:1px solid #222; }
+        .data-table-search { display:flex; align-items:center; gap:0.5rem; margin:0; color:#777; font-size:0.72rem; text-transform:uppercase; letter-spacing:.05em; }
+        .data-table-search input { width: min(18rem, 70vw) !important; padding:.4rem .65rem !important; font-size:.8rem !important; text-transform:none; letter-spacing:normal; }
+        .data-table-result-count { color:#666; font-size:.75rem; margin-right:auto; padding-bottom:.45rem; }
+        .data-table-page-size { display:flex; align-items:center; gap:.45rem; margin:0; color:#777; font-size:.72rem; }
+        .data-table-page-size select { width:auto !important; min-width:4.25rem; padding:.35rem .5rem !important; font-size:.78rem !important; }
+        .data-table-sortable { cursor:pointer; user-select:none; white-space:nowrap; }
+        .data-table-sortable::after { content:' ↕'; color:#444; font-size:.7rem; }
+        .data-table-sortable[data-sort-direction="asc"]::after { content:' ↑'; color:#F5C518; }
+        .data-table-sortable[data-sort-direction="desc"]::after { content:' ↓'; color:#F5C518; }
+        .data-table-pagination { display:flex; align-items:center; justify-content:flex-end; gap:.65rem; padding:.65rem 1rem; border-top:1px solid #222; color:#777; font-size:.75rem; }
+        .data-table-pagination button { border:1px solid #2e2e2e; background:#222; color:#ccc; border-radius:.375rem; padding:.3rem .6rem; cursor:pointer; font-size:.72rem; }
+        .data-table-pagination button:hover:not(:disabled) { border-color:#F5C518; color:#F5C518; }
+        .data-table-pagination button:disabled { opacity:.35; cursor:not-allowed; }
+        @media (max-width: 640px) { .data-table-toolbar { align-items:stretch; } .data-table-search { width:100%; } .data-table-search input { flex:1; width:auto !important; } .data-table-page-size { margin-left:auto; } }
+
+        /* ── Buttons ── */
+        .btn-gold {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem; border-radius: 0.5rem;
+            background: #F5C518; color: #000; font-weight: 600;
+            font-size: 0.8125rem; border: none; cursor: pointer;
+            transition: opacity 150ms;
+        }
+        .btn-gold:hover { opacity: 0.85; }
+        .btn-dark {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem; border-radius: 0.5rem;
+            background: #222; color: #ccc; font-weight: 500;
+            font-size: 0.8125rem; border: 1px solid #2e2e2e; cursor: pointer;
+            transition: background 150ms, color 150ms; text-decoration: none;
+        }
+        .btn-dark:hover { background: #2a2a2a; color: #fff; }
+        .btn-green {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem; border-radius: 0.5rem;
+            background: #14532d; color: #4ade80; font-weight: 600;
+            font-size: 0.8125rem; border: 1px solid #166534; cursor: pointer;
+            transition: opacity 150ms;
+        }
+        .btn-green:hover { opacity: 0.85; }
+        .btn-red {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem; border-radius: 0.5rem;
+            background: #450a0a; color: #f87171; font-weight: 600;
+            font-size: 0.8125rem; border: 1px solid #7f1d1d; cursor: pointer;
+            transition: opacity 150ms;
+        }
+        .btn-red:hover { opacity: 0.85; }
+
+        /* ── Badge ── */
+        .badge-gold { display:inline-flex; align-items:center; justify-content:center; min-width:1.25rem; height:1.25rem; padding:0 0.35rem; background:#F5C518; color:#000; font-size:0.65rem; font-weight:700; border-radius:9999px; }
+        .badge-gray { background:#222; color:#888; }
+
+        /* ── Status chips ── */
+        .chip { display:inline-block; padding:0.2rem 0.6rem; border-radius:9999px; font-size:0.7rem; font-weight:600; }
+        .chip-pending  { background:#2a2000; color:#F5C518; border:1px solid #3a3000; }
+        .chip-approved { background:#0a2a0a; color:#4ade80; border:1px solid #14532d; }
+        .chip-paid     { background:#0a1a2a; color:#60a5fa; border:1px solid #1e3a5f; }
+        .chip-rejected { background:#2a0a0a; color:#f87171; border:1px solid #7f1d1d; }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F5C518; }
+
+        /* ── Override Tailwind light classes globally ── */
+        .bg-white { background: #161616 !important; }
+        .bg-slate-50 { background: #131313 !important; }
+        .bg-slate-100 { background: #1f1f1f !important; }
+        .border-slate-200 { border-color: #2e2e2e !important; }
+        .border-slate-100 { border-color: #1a1a1a !important; }
+        .text-slate-800, .text-slate-900 { color: #e0e0e0 !important; }
+        .text-slate-700 { color: #d0d0d0 !important; }
+        .text-slate-600 { color: #bbb !important; }
+        .text-slate-500 { color: #777 !important; }
+        .text-slate-400 { color: #555 !important; }
+        .text-slate-300 { color: #444 !important; }
+        .hover\:bg-slate-50:hover { background: #181818 !important; }
+        .hover\:bg-slate-100:hover { background: #252525 !important; }
+        .hover\:bg-slate-200:hover { background: #2a2a2a !important; }
+        .divide-slate-50 > * + *, .divide-y > * + * { border-color: #1a1a1a !important; }
+        .divide-slate-100 > * + * { border-color: #1f1f1f !important; }
+        /* Buttons: indigo → gold */
+        .bg-indigo-600 { background: #F5C518 !important; color: #000 !important; }
+        .hover\:bg-indigo-700:hover { background: #d4aa10 !important; }
+        .text-indigo-600 { color: #F5C518 !important; }
+        .hover\:text-indigo-800:hover { color: #d4aa10 !important; }
+        .text-indigo-700 { color: #60a5fa !important; }
+        .focus\:ring-indigo-300:focus { box-shadow: 0 0 0 2px rgba(245,197,24,0.2) !important; }
+        .bg-slate-700 { background: #2a2a2a !important; }
+        .hover\:bg-slate-800:hover { background: #333 !important; }
+        /* green export button */
+        .bg-green-600 { background: #14532d !important; color: #4ade80 !important; }
+        .hover\:bg-green-700:hover { background: #0f3d20 !important; }
+        /* small visible text fix */
+        h3.text-sm, h3.text-base { color: #e0e0e0 !important; }
+        .shadow-sm { box-shadow: none !important; }
+
+        /* ── File input dark ── */
+        input[type=file] { background:transparent !important; border:1px dashed #2e2e2e !important; border-radius:0.5rem; padding:0.5rem; color:#aaa !important; cursor:pointer; }
+        input[type=file]::file-selector-button { background:#222; border:1px solid #2e2e2e; color:#ccc; border-radius:0.375rem; padding:0.3rem 0.6rem; font-size:0.75rem; cursor:pointer; margin-right:0.5rem; }
+        input[type=file]::file-selector-button:hover { background:#2a2a2a; color:#fff; }
+
+        /* ── Mobile nav ── */
+        .mobile-nav { display: none; }
+        @media (max-width: 768px) {
+            .desktop-nav { display: none !important; }
+            .mobile-nav { display: flex; }
+        }
     </style>
 </head>
-<body class="bg-slate-100 font-sans antialiased" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
+<body>
 
-<div class="flex h-screen overflow-hidden">
+{{-- ═══════════════════════════════════════════════
+     TOP BAR
+═══════════════════════════════════════════════ --}}
+<header style="background:#111; border-bottom:1px solid #1f1f1f; position:sticky; top:0; z-index:100;">
 
-    {{-- Sidebar --}}
-    <aside x-show="sidebarOpen"
-           x-transition:enter="transition-transform duration-200"
-           x-transition:enter-start="-translate-x-full"
-           x-transition:enter-end="translate-x-0"
-           x-transition:leave="transition-transform duration-200"
-           x-transition:leave-start="translate-x-0"
-           x-transition:leave-end="-translate-x-full"
-           class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-slate-800 flex flex-col shrink-0 shadow-xl">
-
-        {{-- Logo --}}
-        <div class="flex items-center gap-3 px-5 py-5 border-b border-slate-700">
-            <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center shrink-0 overflow-hidden">
-                <img src="{{ asset('logo.jpg') }}" alt="IIPL" class="w-full h-full object-contain">
-                <svg class="hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
+    {{-- Logo row --}}
+    <div style="display:flex; align-items:center; gap:1rem; padding:0.75rem 1.5rem; border-bottom:1px solid #1a1a1a;">
+        <div style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
+            <div style="width:2.25rem; height:2.25rem; background:#F5C518; border-radius:0.5rem; overflow:hidden; shrink:0; flex-shrink:0;">
+                <img src="{{ asset('logo.jpg') }}" alt="IIPL" style="width:100%; height:100%; object-fit:contain;">
             </div>
             <div>
-                <div class="text-white font-bold text-sm">IIPL</div>
-                <div class="text-slate-400 text-xs">Payment Tracker</div>
+                <div style="font-size:0.875rem; font-weight:700; color:#F5C518; line-height:1.1;">IIPL</div>
+                <div class="brand-subtitle" style="font-size:0.78rem; color:#666; line-height:1.1;">Payment Tracker</div>
+            </div>
+            <div style="width:1px; height:1.75rem; background:#222; margin:0 0.5rem;"></div>
+            <div>
+                <div class="page-heading" style="font-size:0.95rem; font-weight:700; color:#ccc;">@yield('page-title', 'Dashboard')</div>
+                @hasSection('breadcrumb')
+                    <div class="page-breadcrumb" style="font-size:0.78rem; color:#666;">@yield('breadcrumb')</div>
+                @endif
             </div>
         </div>
 
-        {{-- Nav --}}
-        <nav class="flex-1 overflow-y-auto py-3 px-2">
-
-            <span class="sidebar-group">Overview</span>
-            <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"/></svg>
-                Director Dashboard
-            </a>
-            <a href="{{ route('daily-tracker.index') }}" class="sidebar-link {{ request()->routeIs('daily-tracker.*') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                Daily Tracker
-            </a>
-
-            <span class="sidebar-group">Transactions</span>
-            <a href="{{ route('payments.index') }}" class="sidebar-link {{ request()->routeIs('payments.*') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                Payments
-                @php $pendingCount = \App\Models\Payment::where('status','pending')->count(); @endphp
-                @if($pendingCount > 0)
-                    <span class="ml-auto bg-yellow-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ $pendingCount }}</span>
-                @endif
-            </a>
-            <a href="{{ route('receipts.index') }}" class="sidebar-link {{ request()->routeIs('receipts.*') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                Receipts
-            </a>
-
-            <span class="sidebar-group">Banking</span>
-            <a href="{{ route('bank-reconciliation.index') }}" class="sidebar-link {{ request()->routeIs('bank-reconciliation.*') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
-                Bank Reconciliation
-            </a>
-
-            <span class="sidebar-group">Analysis</span>
-            <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                Reports & Summary
-            </a>
-
-            @if(auth()->user()->isAdmin() || auth()->user()->isDirector())
-            <span class="sidebar-group">System</span>
-            <a href="{{ route('settings.index') }}" class="sidebar-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                Settings
-            </a>
-            @endif
-        </nav>
-
-        {{-- User info --}}
-        <div class="border-t border-slate-700 p-4">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
+        {{-- Right side --}}
+        <div style="display:flex; align-items:center; gap:1rem; flex-shrink:0;">
+            @yield('header-actions')
+            <div class="header-date" style="font-size:0.78rem; color:#555;">{{ now()->format('d M Y') }}</div>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <div style="width:1.75rem; height:1.75rem; background:#F5C518; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:0.7rem; font-weight:700; color:#000; flex-shrink:0;">
                     {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
                 </div>
-                <div class="flex-1 min-w-0">
-                    <div class="text-white text-xs font-semibold truncate">{{ auth()->user()->name }}</div>
-                    <div class="text-slate-400 text-xs capitalize">{{ auth()->user()->role }}</div>
+                <div style="display:none;" class="sm-show">
+                    <div class="header-user-name" style="font-size:0.78rem; font-weight:700; color:#ccc;">{{ auth()->user()->name }}</div>
+                    <div class="user-role" style="font-size:0.75rem; color:#666; text-transform:capitalize;">{{ auth()->user()->isSuperAdmin() ? 'Super Admin' : ucfirst(auth()->user()->role) }}</div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="text-slate-400 hover:text-white transition-colors" title="Logout">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    </button>
-                </form>
             </div>
+            <form method="POST" action="{{ route('logout') }}" style="margin:0;">
+                @csrf
+                <button type="submit" title="Logout"
+                        style="background:none; border:none; color:#555; cursor:pointer; padding:0.25rem; display:flex; align-items:center;"
+                        onmouseover="this.style.color='#F5C518'" onmouseout="this.style.color='#555'">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </button>
+            </form>
         </div>
-    </aside>
-
-    {{-- Overlay for mobile --}}
-    <div x-show="sidebarOpen" @click="sidebarOpen=false"
-         class="fixed inset-0 bg-black/50 z-40 lg:hidden" x-cloak></div>
-
-    {{-- Main content --}}
-    <div class="flex-1 flex flex-col overflow-hidden min-w-0">
-
-        {{-- Top bar --}}
-        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center gap-4 shrink-0">
-            <button @click="sidebarOpen = !sidebarOpen" class="text-slate-500 hover:text-slate-700 lg:hidden">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-            </button>
-            <div class="flex-1">
-                <h1 class="text-lg font-semibold text-slate-800">@yield('page-title', 'Dashboard')</h1>
-                @hasSection('breadcrumb')
-                    <div class="text-xs text-slate-500 mt-0.5">@yield('breadcrumb')</div>
-                @endif
-            </div>
-            <div class="flex items-center gap-3">
-                @yield('header-actions')
-                <div class="text-xs text-slate-500">{{ now()->format('d M Y, D') }}</div>
-            </div>
-        </header>
-
-        {{-- Flash messages --}}
-        @if(session('success'))
-        <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
-             class="mx-6 mt-4 flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg text-sm">
-            <svg class="w-4 h-4 text-green-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-            {{ session('success') }}
-        </div>
-        @endif
-        @if(session('error') || $errors->any())
-        <div class="mx-6 mt-4 flex items-center gap-2 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg text-sm">
-            <svg class="w-4 h-4 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
-            {{ session('error') ?? $errors->first() }}
-        </div>
-        @endif
-
-        {{-- Page content --}}
-        <main class="flex-1 overflow-y-auto p-6">
-            @yield('content')
-        </main>
     </div>
+
+    {{-- Tab navigation --}}
+    <nav style="display:flex; overflow-x:auto; padding:0 1.5rem; gap:0.25rem;" class="desktop-nav">
+        @php $pendingCount = \App\Models\Payment::where('status','pending')->count(); @endphp
+
+        <a href="{{ route('dashboard') }}" class="nav-tab {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            Director view
+            @if($pendingCount > 0)
+                <span class="badge-gold">{{ $pendingCount }}</span>
+            @endif
+        </a>
+        @if(auth()->user()->canAccess('daily-tracker'))
+        <a href="{{ route('daily-tracker.index') }}" class="nav-tab {{ request()->routeIs('daily-tracker.*') ? 'active' : '' }}">
+            Daily tracker
+        </a>
+        @endif
+        @if(auth()->user()->canAccess('payments'))
+        <a href="{{ route('payments.index') }}" class="nav-tab {{ request()->routeIs('payments.*') ? 'active' : '' }}">
+            Payments
+        </a>
+        @endif
+        @if(auth()->user()->canAccess('receipts'))
+        <a href="{{ route('receipts.index') }}" class="nav-tab {{ request()->routeIs('receipts.*') ? 'active' : '' }}">
+            Receipts
+        </a>
+        @endif
+        @if(auth()->user()->canAccess('reports'))
+        <a href="{{ route('reports.index') }}" class="nav-tab {{ request()->routeIs('reports.*') ? 'active' : '' }}">
+            Summary
+        </a>
+        @endif
+        @if(auth()->user()->canAccess('bank-reconciliation'))
+        <a href="{{ route('bank-reconciliation.index') }}" class="nav-tab {{ request()->routeIs('bank-reconciliation.*') ? 'active' : '' }}">
+            Bank reconciliation
+        </a>
+        @endif
+        @if(auth()->user()->isAdmin() || auth()->user()->isDirector())
+        <a href="{{ route('settings.index') }}" class="nav-tab {{ request()->routeIs('settings.*') ? 'active' : '' }}">
+            Settings
+        </a>
+        @endif
+    </nav>
+
+    {{-- Mobile nav (dropdown) --}}
+    <div class="mobile-nav" x-data="{ open: false }" style="padding:0.5rem 1rem; border-top:1px solid #1a1a1a;">
+        <button @click="open = !open" style="display:flex; align-items:center; gap:0.5rem; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:0.5rem; padding:0.5rem 0.75rem; color:#ccc; font-size:0.8rem; cursor:pointer; width:100%; justify-content:space-between;">
+            <span>Menu</span>
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div x-show="open" x-cloak style="margin-top:0.5rem; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:0.5rem; overflow:hidden;">
+            <a href="{{ route('dashboard') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('dashboard') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Director view</a>
+            @if(auth()->user()->canAccess('daily-tracker'))<a href="{{ route('daily-tracker.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('daily-tracker.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Daily tracker</a>@endif
+            @if(auth()->user()->canAccess('payments'))<a href="{{ route('payments.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('payments.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Payments</a>@endif
+            @if(auth()->user()->canAccess('receipts'))<a href="{{ route('receipts.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('receipts.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Receipts</a>@endif
+            @if(auth()->user()->canAccess('reports'))<a href="{{ route('reports.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('reports.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Summary</a>@endif
+            @if(auth()->user()->canAccess('bank-reconciliation'))<a href="{{ route('bank-reconciliation.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('bank-reconciliation.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none;">Bank reconciliation</a>@endif
+        </div>
+    </div>
+</header>
+
+{{-- Flash messages --}}
+@if(session('success'))
+<div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
+     style="margin:1rem 1.5rem 0; display:flex; align-items:center; gap:0.5rem; background:#0f2a0f; border:1px solid #1a4a1a; color:#4ade80; padding:0.75rem 1rem; border-radius:0.5rem; font-size:0.85rem;">
+    <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+    {{ session('success') }}
 </div>
+@endif
+@if(session('error') || $errors->any())
+<div style="margin:1rem 1.5rem 0; display:flex; align-items:center; gap:0.5rem; background:#2a0f0f; border:1px solid #4a1a1a; color:#f87171; padding:0.75rem 1rem; border-radius:0.5rem; font-size:0.85rem;">
+    <svg width="16" height="16" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+    {{ session('error') ?? $errors->first() }}
+</div>
+@endif
+
+{{-- Page content --}}
+<main style="padding:1.5rem; min-height:calc(100vh - 120px);">
+    @yield('content')
+</main>
 
 @stack('scripts')
 </body>

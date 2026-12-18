@@ -35,6 +35,7 @@ class ReceiptController extends Controller
 
     public function store(Request $request)
     {
+        abort_unless(Auth::user()->canManageReceipts(), 403);
         $validated = $request->validate([
             'receipt_date'     => 'required|date',
             'debtor'           => 'required|string|max:255',
@@ -54,6 +55,7 @@ class ReceiptController extends Controller
 
     public function destroy(Receipt $receipt)
     {
+        abort_unless(Auth::user()->canManageReceipts(), 403);
         $receipt->delete();
         return back()->with('success', 'Receipt deleted.');
     }

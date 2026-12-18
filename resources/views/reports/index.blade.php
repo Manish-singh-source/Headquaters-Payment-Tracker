@@ -80,7 +80,7 @@
 
 {{-- Table --}}
 <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-    <table class="w-full text-sm">
+    <table data-table data-page-size="25" class="w-full text-sm">
         <thead>
             <tr class="border-b border-slate-100 bg-slate-50">
                 <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">{{ ucfirst($period) }} Period</th>

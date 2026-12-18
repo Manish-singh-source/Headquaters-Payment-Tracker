@@ -88,7 +88,7 @@
             <div class="px-5 py-4 border-b border-slate-100">
                 <h3 class="text-sm font-semibold text-slate-800">Uploaded Statements</h3>
             </div>
-            <table class="w-full text-sm">
+            <table data-table data-page-size="10" class="w-full text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 bg-slate-50">
                         <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">File</th>

@@ -11,16 +11,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Create default users
-        User::create([
-            'name' => 'Admin',
-            'email' => 'admin@iipl.com',
-            'password' => Hash::make('password'),
-            'role' => 'admin',
-        ]);
+        $this->call(SuperAdminSeeder::class);
 
         User::create([
-            'name' => 'SV Director',
+            'name' => 'Director',
             'email' => 'sv@iipl.com',
             'password' => Hash::make('password'),
             'role' => 'director',

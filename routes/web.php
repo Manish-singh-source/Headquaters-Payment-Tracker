@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\BulkUploadController;
 use App\Http\Controllers\DailyTrackerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PaymentController;
@@ -15,42 +16,49 @@ Route::get('/', fn() => redirect()->route('dashboard'));
 Route::middleware(['auth', 'verified'])->group(function () {
 
     // Dashboard
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('area:dashboard')->name('dashboard');
 
     // Payments
-    Route::resource('payments', PaymentController::class)->except(['edit', 'update']);
-    Route::post('/payments/{payment}/approve', [PaymentController::class, 'approve'])->name('payments.approve');
-    Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject'])->name('payments.reject');
-    Route::post('/payments/{payment}/mark-paid', [PaymentController::class, 'markPaid'])->name('payments.mark-paid');
-    Route::get('/payments/{payment}/advice', [PaymentController::class, 'generateAdvice'])->name('payments.advice');
+    Route::resource('payments', PaymentController::class)->middleware('area:payments')->except(['destroy']);
+    Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])->middleware('area:payments')->name('payments.destroy');
+    Route::post('/payments/{payment}/approve', [PaymentController::class, 'approve'])->middleware('area:payments')->name('payments.approve');
+    Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject'])->middleware('area:payments')->name('payments.reject');
+    Route::post('/payments/{payment}/mark-paid', [PaymentController::class, 'markPaid'])->middleware('area:payments')->name('payments.mark-paid');
+    Route::get('/payments/{payment}/advice', [PaymentController::class, 'generateAdvice'])->middleware('area:payments')->name('payments.advice');
 
     // Receipts
-    Route::get('/receipts', [ReceiptController::class, 'index'])->name('receipts.index');
-    Route::post('/receipts', [ReceiptController::class, 'store'])->name('receipts.store');
-    Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->name('receipts.destroy');
+    Route::get('/receipts', [ReceiptController::class, 'index'])->middleware('area:receipts')->name('receipts.index');
+    Route::post('/receipts', [ReceiptController::class, 'store'])->middleware('area:receipts')->name('receipts.store');
+    Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->middleware('area:receipts')->name('receipts.destroy');
 
     // Daily Tracker
-    Route::get('/daily-tracker', [DailyTrackerController::class, 'index'])->name('daily-tracker.index');
+    Route::get('/daily-tracker', [DailyTrackerController::class, 'index'])->middleware('area:daily-tracker')->name('daily-tracker.index');
 
     // Bank Reconciliation
-    Route::get('/bank-reconciliation', [BankReconciliationController::class, 'index'])->name('bank-reconciliation.index');
-    Route::get('/bank-reconciliation/sample', [BankReconciliationController::class, 'downloadSample'])->name('bank-reconciliation.sample');
-    Route::post('/bank-reconciliation/upload', [BankReconciliationController::class, 'upload'])->name('bank-reconciliation.upload');
-    Route::get('/bank-reconciliation/{bankStatement}', [BankReconciliationController::class, 'show'])->name('bank-reconciliation.show');
-    Route::post('/bank-reconciliation/adjustment', [BankReconciliationController::class, 'manualAdjustment'])->name('bank-reconciliation.adjustment');
+    Route::get('/bank-reconciliation', [BankReconciliationController::class, 'index'])->middleware('area:bank-reconciliation')->name('bank-reconciliation.index');
+    Route::get('/bank-reconciliation/sample', [BankReconciliationController::class, 'downloadSample'])->middleware('area:bank-reconciliation')->name('bank-reconciliation.sample');
+    Route::post('/bank-reconciliation/upload', [BankReconciliationController::class, 'upload'])->middleware('area:bank-reconciliation')->name('bank-reconciliation.upload');
+    Route::get('/bank-reconciliation/{bankStatement}', [BankReconciliationController::class, 'show'])->middleware('area:bank-reconciliation')->name('bank-reconciliation.show');
+    Route::post('/bank-reconciliation/adjustment', [BankReconciliationController::class, 'manualAdjustment'])->middleware('area:bank-reconciliation')->name('bank-reconciliation.adjustment');
+
+    // Bulk Upload
+    Route::get('/bulk/payments-sample', [BulkUploadController::class, 'paymentsSample'])->middleware('area:payments')->name('bulk.payments-sample');
+    Route::post('/bulk/payments',       [BulkUploadController::class, 'uploadPayments'])->middleware('area:payments')->name('bulk.upload-payments');
+    Route::get('/bulk/receipts-sample', [BulkUploadController::class, 'receiptsSample'])->middleware('area:receipts')->name('bulk.receipts-sample');
+    Route::post('/bulk/receipts',       [BulkUploadController::class, 'uploadReceipts'])->middleware('area:receipts')->name('bulk.upload-receipts');
 
     // Reports
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('area:reports')->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])->middleware('area:reports')->name('reports.export');
 
     // Settings (admin/director only)
-    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-    Route::get('/settings/bank-accounts', fn() => redirect()->route('settings.index'))->name('settings.bank-accounts.index');
-    Route::get('/settings/users', fn() => redirect()->route('settings.index'))->name('settings.users.index');
-    Route::post('/settings/bank-accounts', [SettingsController::class, 'storeBankAccount'])->name('settings.bank-accounts.store');
-    Route::put('/settings/bank-accounts/{bankAccount}', [SettingsController::class, 'updateBankAccount'])->name('settings.bank-accounts.update');
-    Route::post('/settings/users', [SettingsController::class, 'storeUser'])->name('settings.users.store');
-    Route::put('/settings/users/{user}', [SettingsController::class, 'updateUser'])->name('settings.users.update');
+    Route::get('/settings', [SettingsController::class, 'index'])->middleware('area:settings')->name('settings.index');
+    Route::get('/settings/bank-accounts', fn() => redirect()->route('settings.index'))->middleware('area:settings')->name('settings.bank-accounts.index');
+    Route::get('/settings/users', fn() => redirect()->route('settings.index'))->middleware('area:settings')->name('settings.users.index');
+    Route::post('/settings/bank-accounts', [SettingsController::class, 'storeBankAccount'])->middleware('area:settings')->name('settings.bank-accounts.store');
+    Route::put('/settings/bank-accounts/{bankAccount}', [SettingsController::class, 'updateBankAccount'])->middleware('area:settings')->name('settings.bank-accounts.update');
+    Route::post('/settings/users', [SettingsController::class, 'storeUser'])->middleware('area:settings')->name('settings.users.store');
+    Route::put('/settings/users/{user}', [SettingsController::class, 'updateUser'])->middleware('area:settings')->name('settings.users.update');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

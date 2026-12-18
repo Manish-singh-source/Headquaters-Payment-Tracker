@@ -37,8 +37,12 @@ class ReportController extends Controller
 
     public function export(Request $request)
     {
+        $period = $request->input('period', 'monthly');
+        $year = (int) $request->input('year', now()->year);
+        $month = (int) $request->input('month', now()->month);
+
         return Excel::download(
-            new SummaryExport($request->period, $request->year, $request->month),
+            new SummaryExport($period, $year, $month),
             'iipl-report-' . now()->format('Y-m-d') . '.xlsx'
         );
     }
@@ -59,18 +63,21 @@ class ReportController extends Controller
     private function weeklyReport(int $year, int $month): array
     {
         $rows = [];
-        $start = Carbon::create($year, $month, 1)->startOfWeek();
-        $end   = Carbon::create($year, $month)->endOfMonth();
+        $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $monthEnd   = $monthStart->copy()->endOfMonth();
+        $start = $monthStart->copy()->startOfWeek();
 
-        while ($start <= $end) {
+        while ($start <= $monthEnd) {
             $weekEnd = $start->copy()->endOfWeek();
+            $rangeStart = $start->greaterThan($monthStart) ? $start->copy() : $monthStart->copy();
+            $rangeEnd = $weekEnd->lessThan($monthEnd) ? $weekEnd : $monthEnd->copy()->endOfDay();
             $payments = Payment::where('status', 'paid')
-                ->whereBetween('paid_at', [$start, $weekEnd])->sum('amount_to_release');
-            $receipts = Receipt::whereBetween('receipt_date', [$start, $weekEnd])->sum('amount');
-            $adjCredit = Adjustment::where('type', 'credit')->whereBetween('adjustment_date', [$start, $weekEnd])->sum('amount');
-            $adjDebit  = Adjustment::where('type', 'debit')->whereBetween('adjustment_date', [$start, $weekEnd])->sum('amount');
+                ->whereBetween('paid_at', [$rangeStart, $rangeEnd])->sum('amount_to_release');
+            $receipts = Receipt::whereBetween('receipt_date', [$rangeStart, $rangeEnd])->sum('amount');
+            $adjCredit = Adjustment::where('type', 'credit')->whereBetween('adjustment_date', [$rangeStart, $rangeEnd])->sum('amount');
+            $adjDebit  = Adjustment::where('type', 'debit')->whereBetween('adjustment_date', [$rangeStart, $rangeEnd])->sum('amount');
             $rows[] = [
-                'label'       => $start->format('d M') . ' - ' . $weekEnd->format('d M'),
+                'label'       => $rangeStart->format('d M') . ' - ' . $rangeEnd->format('d M'),
                 'payments'    => $payments,
                 'receipts'    => $receipts,
                 'adjustments' => $adjCredit - $adjDebit,

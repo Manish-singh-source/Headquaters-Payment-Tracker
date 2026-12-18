@@ -61,22 +61,74 @@
             </div>
             <div class="divide-y divide-slate-50">
                 @forelse($bankAccounts as $bank)
-                <div class="px-5 py-4 hover:bg-slate-50 transition-colors">
-                    <div class="flex items-center justify-between">
+                <div style="padding:1rem 1.25rem; border-bottom:1px solid #1a1a1a;">
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:1rem;">
                         <div>
-                            <div class="text-sm font-semibold text-slate-800">{{ $bank->name }}</div>
-                            <div class="text-xs text-slate-400">{{ $bank->bank_name }} @if($bank->account_number)· {{ $bank->account_number }}@endif</div>
-                            <div class="text-xs text-indigo-600 font-semibold mt-0.5">Balance: ₹{{ number_format($bank->current_balance, 2) }}</div>
+                            <div style="font-weight:600; color:#e0e0e0; font-size:0.875rem;">{{ $bank->name }}</div>
+                            <div style="font-size:0.72rem; color:#666; margin-top:0.1rem;">
+                                {{ $bank->bank_name }}
+                                @if($bank->account_number) · {{ $bank->account_number }}@endif
+                                @if($bank->ifsc_code) · {{ $bank->ifsc_code }}@endif
+                            </div>
+                            <div style="font-size:0.78rem; color:#F5C518; font-weight:600; margin-top:0.25rem;">
+                                Current Balance: ₹{{ number_format($bank->current_balance, 2) }}
+                            </div>
+                            <div style="font-size:0.68rem; color:#666; margin-top:0.1rem;">
+                                Opening ₹{{ number_format($bank->opening_balance, 2) }} as on {{ \Carbon\Carbon::parse($bank->opening_balance_date)->format('d M Y') }}
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span class="inline-flex px-2 py-0.5 {{ $bank->is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500' }} text-xs rounded-full font-medium">
+                        <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">
+                            <span style="font-size:0.68rem; padding:0.2rem 0.5rem; border-radius:9999px;
+                                background:{{ $bank->is_active ? '#0a2a0a' : '#1a1a1a' }};
+                                color:{{ $bank->is_active ? '#4ade80' : '#666' }};
+                                border:1px solid {{ $bank->is_active ? '#14532d' : '#2a2a2a' }};">
                                 {{ $bank->is_active ? 'Active' : 'Inactive' }}
                             </span>
+                            <button onclick="toggleBankEdit({{ $bank->id }})" class="btn-dark" style="font-size:0.72rem; padding:0.25rem 0.65rem;">
+                                Edit
+                            </button>
                         </div>
+                    </div>
+
+                    {{-- Inline edit form --}}
+                    <div id="bank-edit-{{ $bank->id }}" style="display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid #222;">
+                        <form method="POST" action="{{ route('settings.bank-accounts.update', $bank) }}">
+                            @csrf @method('PUT')
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+                                <div>
+                                    <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Account Label</label>
+                                    <input type="text" name="name" value="{{ $bank->name }}" required>
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Bank Name</label>
+                                    <input type="text" name="bank_name" value="{{ $bank->bank_name }}">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Opening Balance (₹) <span style="color:#f87171;">*</span></label>
+                                    <input type="number" name="opening_balance" value="{{ $bank->opening_balance }}" required step="0.01">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Opening Balance Date <span style="color:#f87171;">*</span></label>
+                                    <input type="date" name="opening_balance_date" value="{{ \Carbon\Carbon::parse($bank->opening_balance_date)->format('Y-m-d') }}" required>
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Account Number</label>
+                                    <input type="text" name="account_number" value="{{ $bank->account_number }}">
+                                </div>
+                                <div>
+                                    <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">IFSC Code</label>
+                                    <input type="text" name="ifsc_code" value="{{ $bank->ifsc_code }}">
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:0.5rem;">
+                                <button type="submit" class="btn-gold" style="font-size:0.75rem; padding:0.4rem 0.875rem;">Save Changes</button>
+                                <button type="button" onclick="toggleBankEdit({{ $bank->id }})" class="btn-dark" style="font-size:0.75rem; padding:0.4rem 0.875rem;">Cancel</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
                 @empty
-                <div class="px-5 py-6 text-center text-sm text-slate-400">No bank accounts added</div>
+                <div style="padding:2rem; text-align:center; color:#555; font-size:0.85rem;">No bank accounts added yet</div>
                 @endforelse
             </div>
         </div>
@@ -124,7 +176,7 @@
             <div class="px-5 py-4 border-b border-slate-100">
                 <h3 class="text-sm font-semibold text-slate-800">System Users</h3>
             </div>
-            <table class="w-full text-sm">
+            <table data-table data-page-size="25" class="w-full text-sm">
                 <thead>
                     <tr class="border-b border-slate-100 bg-slate-50">
                         <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">User</th>
@@ -140,16 +192,20 @@
                             <div class="text-xs text-slate-400">{{ $user->email }}</div>
                         </td>
                         <td class="px-5 py-3 text-center">
-                            <form method="POST" action="{{ route('settings.users.update', $user) }}">
-                                @csrf @method('PUT')
-                                <select name="role" onchange="this.form.submit()"
-                                        class="text-xs border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-300">
-                                    @foreach(['admin','director','approver','accounts'] as $role)
-                                        <option value="{{ $role }}" {{ $user->role === $role ? 'selected' : '' }}>{{ ucfirst($role) }}</option>
-                                    @endforeach
-                                </select>
-                                <input type="hidden" name="is_active" value="{{ $user->is_active ? 1 : 0 }}">
-                            </form>
+                            @if($user->isSuperAdmin())
+                                <span class="inline-flex px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs rounded-full font-semibold">Super Admin</span>
+                            @else
+                                <form method="POST" action="{{ route('settings.users.update', $user) }}">
+                                    @csrf @method('PUT')
+                                    <select name="role" onchange="this.form.submit()"
+                                            class="text-xs border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-indigo-300">
+                                        @foreach(['admin','director','approver','accounts'] as $role)
+                                            <option value="{{ $role }}" {{ $user->role === $role ? 'selected' : '' }}>{{ ucfirst($role) }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="hidden" name="is_active" value="{{ $user->is_active ? 1 : 0 }}">
+                                </form>
+                            @endif
                         </td>
                         <td class="px-5 py-3 text-center">
                             <span class="inline-flex px-2 py-0.5 {{ $user->is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }} text-xs rounded-full font-medium">
@@ -163,4 +219,14 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+function toggleBankEdit(id) {
+    const el = document.getElementById('bank-edit-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+@endpush
+
 @endsection

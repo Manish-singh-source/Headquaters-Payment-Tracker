@@ -4,24 +4,65 @@
 @section('breadcrumb', 'Manage payment requests and approvals')
 
 @section('header-actions')
-    <a href="{{ route('payments.create') }}" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    @if(auth()->user()->canManagePayments())
+    <button onclick="document.getElementById('bulkModal').style.display='flex'" class="btn-dark" style="font-size:0.75rem; padding:0.4rem 0.875rem;">
+        <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        Bulk Upload
+    </button>
+    <a href="{{ route('payments.create') }}" class="btn-gold" style="font-size:0.75rem; padding:0.4rem 0.875rem;">
+        <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
         New Request
     </a>
+    @endif
 @endsection
 
 @section('content')
+
+{{-- Bulk Upload Modal --}}
+<div id="bulkModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:200; align-items:center; justify-content:center;">
+    <div style="background:#1a1a1a; border:1px solid #2e2e2e; border-radius:1rem; padding:1.75rem; width:100%; max-width:500px; position:relative;">
+        <button onclick="document.getElementById('bulkModal').style.display='none'"
+                style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#666; cursor:pointer; font-size:1.25rem; line-height:1;">&times;</button>
+        <h3 style="color:#e0e0e0; font-size:1rem; font-weight:700; margin:0 0 0.5rem;">Bulk Upload Payments</h3>
+        <p style="color:#999; font-size:0.78rem; margin:0 0 1.25rem;">
+            Upload an Excel or CSV file. All uploaded payments will be set to <strong style="color:#F5C518;">Pending</strong> status for approval.
+            <a href="{{ route('bulk.payments-sample') }}" style="color:#F5C518; text-decoration:none;">Download sample file →</a>
+        </p>
+        <form method="POST" action="{{ route('bulk.upload-payments') }}" enctype="multipart/form-data">
+            @csrf
+            <div style="margin-bottom:1rem;">
+                <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">Bank Account <span style="color:#f87171;">*</span></label>
+                <select name="bank_account_id" required>
+                    <option value="">Select bank account...</option>
+                    @foreach(\App\Models\BankAccount::where('is_active',true)->get() as $bank)
+                        <option value="{{ $bank->id }}">{{ $bank->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="margin-bottom:1.25rem;">
+                <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">File (Excel / CSV) <span style="color:#f87171;">*</span></label>
+                <input type="file" name="bulk_file" required accept=".xlsx,.xls,.csv"
+                       style="font-size:0.8rem; color:#ccc;">
+                <div style="font-size:0.68rem; color:#666; margin-top:0.4rem;">Columns: Date · Payee Name · Amount Due · Amount to Release · Remarks</div>
+            </div>
+            <div style="display:flex; gap:0.75rem;">
+                <button type="submit" class="btn-gold" style="flex:1; justify-content:center;">Upload & Create</button>
+                <button type="button" onclick="document.getElementById('bulkModal').style.display='none'" class="btn-dark" style="flex:1; justify-content:center;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {{-- Filters --}}
-<div class="bg-white rounded-xl border border-slate-200 p-4 mb-5 shadow-sm">
-    <form method="GET" class="flex flex-wrap gap-3 items-end">
+<div style="background:#161616; border:1px solid #222; border-radius:0.75rem; padding:1rem 1.25rem; margin-bottom:1.25rem;">
+    <form method="GET" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:flex-end;">
         <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Search</label>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Payee or number..."
-                   class="w-48 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Search</label>
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="Payee or number..." style="width:12rem;">
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
-            <select name="status" class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">Status</label>
+            <select name="status">
                 <option value="">All Status</option>
                 <option value="pending"  {{ request('status')=='pending'  ? 'selected' : '' }}>Pending</option>
                 <option value="approved" {{ request('status')=='approved' ? 'selected' : '' }}>Approved</option>
@@ -30,68 +71,161 @@
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">From</label>
-            <input type="date" name="from_date" value="{{ request('from_date') }}"
-                   class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">From</label>
+            <input type="date" name="from_date" value="{{ request('from_date') }}">
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">To</label>
-            <input type="date" name="to_date" value="{{ request('to_date') }}"
-                   class="text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+            <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.3rem;">To</label>
+            <input type="date" name="to_date" value="{{ request('to_date') }}">
         </div>
-        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">Filter</button>
-        <a href="{{ route('payments.index') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Reset</a>
+        <button type="submit" class="btn-gold" style="padding:0.5rem 1rem;">Filter</button>
+        <a href="{{ route('payments.index') }}" class="btn-dark" style="padding:0.5rem 1rem;">Reset</a>
     </form>
 </div>
 
 {{-- Table --}}
-<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-    <table class="w-full text-sm">
+<div style="background:#161616; border:1px solid #222; border-radius:0.75rem; overflow:hidden;">
+    <table data-table data-page-size="20">
         <thead>
-            <tr class="border-b border-slate-100 bg-slate-50">
-                <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Payment #</th>
-                <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Date</th>
-                <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Payee</th>
-                <th class="text-right px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Amount Due</th>
-                <th class="text-right px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">To Release</th>
-                <th class="text-center px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-                <th class="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Requested By</th>
-                <th class="text-center px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+            <tr>
+                <th>Payment #</th>
+                <th>Date</th>
+                <th>Payee</th>
+                <th style="text-align:right;">Amount Due</th>
+                <th style="text-align:right;">To Release</th>
+                <th style="text-align:center;">Status</th>
+                <th>Requested By</th>
+                <th style="text-align:center;">Advice</th>
+                <th style="text-align:center;">Actions</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-slate-50">
+        <tbody>
             @forelse($payments as $payment)
-            <tr class="hover:bg-slate-50 transition-colors">
-                <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ $payment->payment_number }}</td>
-                <td class="px-5 py-3 text-slate-600">{{ $payment->payment_date->format('d M Y') }}</td>
-                <td class="px-5 py-3">
-                    <div class="font-medium text-slate-800">{{ $payment->payee }}</div>
+            <tr>
+                <td style="font-family:monospace; font-size:0.78rem; color:#888;">{{ $payment->payment_number }}</td>
+                <td style="color:#aaa; white-space:nowrap;">{{ $payment->payment_date->format('d M Y') }}</td>
+                <td>
+                    <div style="font-weight:600; color:#e0e0e0;">{{ $payment->payee }}</div>
                     @if($payment->remarks)
-                        <div class="text-xs text-slate-400 truncate max-w-xs">{{ $payment->remarks }}</div>
+                        <div style="font-size:0.72rem; color:#666; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ $payment->remarks }}</div>
                     @endif
                 </td>
-                <td class="px-5 py-3 text-right text-slate-600">₹{{ number_format($payment->amount_due, 2) }}</td>
-                <td class="px-5 py-3 text-right font-semibold text-slate-800">₹{{ number_format($payment->amount_to_release, 2) }}</td>
-                <td class="px-5 py-3 text-center">
-                    <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold {{ $payment->status_badge }}">
+                <td style="text-align:right; color:#aaa;">₹{{ number_format($payment->amount_due, 2) }}</td>
+                <td style="text-align:right; font-weight:700; color:#e0e0e0;">₹{{ number_format($payment->amount_to_release, 2) }}</td>
+                <td style="text-align:center;">
+                    <span class="chip
+                        @if($payment->status==='pending') chip-pending
+                        @elseif($payment->status==='approved') chip-approved
+                        @elseif($payment->status==='paid') chip-paid
+                        @else chip-rejected @endif">
                         {{ ucfirst($payment->status) }}
                     </span>
                 </td>
-                <td class="px-5 py-3 text-xs text-slate-500">{{ $payment->requestedBy?->name }}</td>
-                <td class="px-5 py-3 text-center">
-                    <a href="{{ route('payments.show', $payment) }}" class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 text-xs font-medium">
-                        View
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </a>
+                <td style="font-size:0.78rem; color:#888;">{{ $payment->requestedBy?->name }}</td>
+                {{-- Payment Advice --}}
+                <td style="text-align:center;">
+                    @if($payment->status === 'paid')
+                        <a href="{{ route('payments.advice', $payment) }}"
+                           title="{{ $payment->payment_advice_generated ? 'Download Advice' : 'Generate Advice' }}"
+                           style="display:inline-flex; align-items:center; gap:0.3rem; color:{{ $payment->payment_advice_generated ? '#4ade80' : '#F5C518' }}; font-size:0.72rem; text-decoration:none; white-space:nowrap;">
+                            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            {{ $payment->payment_advice_generated ? 'PDF' : 'Generate' }}
+                        </a>
+                    @else
+                        <span style="color:#333; font-size:0.72rem;">—</span>
+                    @endif
+                </td>
+                <td style="text-align:center;">
+                    <div style="display:flex; gap:0.4rem; justify-content:center; align-items:center; flex-wrap:wrap;">
+
+                        {{-- Edit / Delete are available while a request is pending. --}}
+                        @if($payment->status === 'pending' && auth()->user()->canManagePayments())
+                            <a href="{{ route('payments.edit', $payment) }}" class="btn-dark" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Edit</a>
+                            <form method="POST" action="{{ route('payments.destroy', $payment) }}" style="margin:0;" onsubmit="return confirm('Delete this pending payment?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="btn-red" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Delete</button>
+                            </form>
+                        @endif
+
+                        {{-- Approve / Reject for approvers on pending payments --}}
+                        @if($payment->status === 'pending' && auth()->user()->isApprover())
+                            <form method="POST" action="{{ route('payments.approve', $payment) }}" style="margin:0;">
+                                @csrf
+                                <button type="submit" class="btn-gold" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Approve</button>
+                            </form>
+                            <button onclick="toggleReject({{ $payment->id }})" class="btn-red" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Reject</button>
+                        @endif
+
+                        {{-- Mark Paid for approved payments --}}
+                        @if($payment->status === 'approved' && auth()->user()->canManagePayments())
+                            <button onclick="togglePaid({{ $payment->id }})" class="btn-green" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Mark Paid</button>
+                        @endif
+
+                        {{-- View link always --}}
+                        <a href="{{ route('payments.show', $payment) }}" style="color:#F5C518; font-size:0.72rem; text-decoration:none; white-space:nowrap;">
+                            View →
+                        </a>
+                    </div>
+
+                    {{-- Reject inline form --}}
+                    @if($payment->status === 'pending' && auth()->user()->isApprover())
+                    <div id="rej-{{ $payment->id }}" style="display:none; margin-top:0.5rem;">
+                        <form method="POST" action="{{ route('payments.reject', $payment) }}" style="display:flex; gap:0.4rem;">
+                            @csrf
+                            <input type="text" name="rejection_reason" placeholder="Reason..." required style="font-size:0.72rem; padding:0.25rem 0.5rem; width:9rem;">
+                            <button type="submit" class="btn-red" style="font-size:0.68rem; padding:0.25rem 0.5rem; white-space:nowrap;">Confirm</button>
+                        </form>
+                    </div>
+                    @endif
+
+                    {{-- Mark Paid inline form --}}
+                    @if($payment->status === 'approved')
+                    <div id="paid-{{ $payment->id }}" style="display:none; margin-top:0.5rem;">
+                        <form method="POST" action="{{ route('payments.mark-paid', $payment) }}" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                            @csrf
+                            @php $banks = \App\Models\BankAccount::where('is_active', true)->get(); @endphp
+                            <select name="bank_account_id" style="font-size:0.72rem; padding:0.25rem 0.5rem;">
+                                @foreach($banks as $bank)
+                                    <option value="{{ $bank->id }}" {{ $payment->bank_account_id == $bank->id ? 'selected' : '' }}>{{ $bank->name }}</option>
+                                @endforeach
+                            </select>
+                            <input type="text" name="utr_number" placeholder="UTR Number" style="font-size:0.72rem; padding:0.25rem 0.5rem; width:9rem;">
+                            <input type="number" name="amount_paid" value="{{ $payment->amount_to_release }}" step="0.01" placeholder="Amount paid" style="font-size:0.72rem; padding:0.25rem 0.5rem; width:7rem;">
+                            <button type="submit" class="btn-green" style="font-size:0.68rem; padding:0.25rem 0.5rem; white-space:nowrap;">Confirm</button>
+                        </form>
+                    </div>
+                    @endif
+
                 </td>
             </tr>
             @empty
-            <tr><td colspan="8" class="px-5 py-10 text-center text-slate-400 text-sm">No payments found</td></tr>
+            <tr><td colspan="9" style="padding:3rem; text-align:center; color:#555; font-size:0.85rem;">No payments found</td></tr>
             @endforelse
         </tbody>
     </table>
+
     @if($payments->hasPages())
-    <div class="px-5 py-4 border-t border-slate-100">{{ $payments->links() }}</div>
+    <div style="padding:1rem 1.25rem; border-top:1px solid #1f1f1f;">
+        {{ $payments->links() }}
+    </div>
     @endif
 </div>
+
 @endsection
+
+@push('scripts')
+<script>
+function toggleReject(id) {
+    const el = document.getElementById('rej-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function togglePaid(id) {
+    const el = document.getElementById('paid-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+// Close modal on outside click
+document.getElementById('bulkModal').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+});
+</script>
+@endpush

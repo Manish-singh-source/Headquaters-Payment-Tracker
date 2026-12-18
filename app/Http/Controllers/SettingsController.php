@@ -6,6 +6,7 @@ use App\Models\BankAccount;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 
 class SettingsController extends Controller
 {
@@ -73,6 +74,12 @@ class SettingsController extends Controller
 
     public function updateUser(Request $request, User $user)
     {
+        if ($user->isSuperAdmin()) {
+            abort_unless(Auth::user()->isSuperAdmin(), 403);
+            $user->update(['role' => 'director', 'is_active' => true]);
+            return back()->with('success', 'SV Director remains protected as Super Admin.');
+        }
+
         $request->validate([
             'role'      => 'required|in:admin,director,approver,accounts',
             'is_active' => 'boolean',

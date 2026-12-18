@@ -32,6 +32,18 @@ class SummaryExport implements FromCollection, WithHeadings, WithStyles
                 $end   = $start->copy()->endOfMonth();
                 $rows->push($this->row($start->format('F Y'), $start, $end));
             }
+        } elseif ($this->period === 'weekly') {
+            $monthStart = Carbon::create($this->year, $this->month, 1)->startOfMonth();
+            $monthEnd = $monthStart->copy()->endOfMonth();
+            $start = $monthStart->copy()->startOfWeek();
+
+            while ($start <= $monthEnd) {
+                $weekEnd = $start->copy()->endOfWeek();
+                $rangeStart = $start->greaterThan($monthStart) ? $start->copy() : $monthStart->copy();
+                $rangeEnd = $weekEnd->lessThan($monthEnd) ? $weekEnd : $monthEnd->copy()->endOfDay();
+                $rows->push($this->row($rangeStart->format('d M') . ' - ' . $rangeEnd->format('d M'), $rangeStart, $rangeEnd));
+                $start->addWeek();
+            }
         } else {
             $daysInMonth = Carbon::create($this->year, $this->month)->daysInMonth;
             for ($d = 1; $d <= $daysInMonth; $d++) {

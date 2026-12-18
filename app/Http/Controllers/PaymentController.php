@@ -40,12 +40,23 @@ class PaymentController extends Controller
 
     public function create()
     {
+        abort_unless(Auth::user()->canManagePayments(), 403);
         $bankAccounts = BankAccount::where('is_active', true)->get();
         return view('payments.create', compact('bankAccounts'));
     }
 
+    public function edit(Payment $payment)
+    {
+        abort_unless(Auth::user()->canManagePayments(), 403);
+        abort_unless($payment->status === 'pending', 403, 'Only pending payments can be edited.');
+
+        $bankAccounts = BankAccount::where('is_active', true)->get();
+        return view('payments.create', compact('payment', 'bankAccounts'));
+    }
+
     public function store(Request $request)
     {
+        abort_unless(Auth::user()->canManagePayments(), 403);
         $validated = $request->validate([
             'payment_date'      => 'required|date',
             'payee'             => 'required|string|max:255',
@@ -64,6 +75,26 @@ class PaymentController extends Controller
 
         return redirect()->route('payments.index')
             ->with('success', 'Payment request created successfully.');
+    }
+
+    public function update(Request $request, Payment $payment)
+    {
+        abort_unless(Auth::user()->canManagePayments(), 403);
+        abort_unless($payment->status === 'pending', 403, 'Only pending payments can be edited.');
+
+        $validated = $request->validate([
+            'payment_date'      => 'required|date',
+            'payee'             => 'required|string|max:255',
+            'description'       => 'nullable|string',
+            'amount_due'        => 'required|numeric|min:0.01',
+            'amount_to_release' => 'required|numeric|min:0.01',
+            'bank_account_id'   => 'required|exists:bank_accounts,id',
+            'remarks'           => 'nullable|string',
+        ]);
+
+        $payment->update($validated);
+
+        return redirect()->route('payments.index')->with('success', 'Payment request updated successfully.');
     }
 
     public function show(Payment $payment)
@@ -105,6 +136,7 @@ class PaymentController extends Controller
 
     public function markPaid(Request $request, Payment $payment)
     {
+        abort_unless(Auth::user()->canManagePayments(), 403);
         abort_unless($payment->status === 'approved', 422, 'Payment must be approved first.');
 
         $request->validate([
@@ -153,6 +185,7 @@ class PaymentController extends Controller
 
     public function destroy(Payment $payment)
     {
+        abort_unless(Auth::user()->canManagePayments(), 403);
         abort_unless($payment->status === 'pending', 403, 'Only pending payments can be deleted.');
         $payment->delete();
         return back()->with('success', 'Payment deleted.');
