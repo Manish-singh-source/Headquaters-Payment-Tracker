@@ -2,6 +2,9 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    <h1>Welcome back</h1>
+    <p class="auth-subtitle">Sign in to continue to your payment workspace.</p>
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
