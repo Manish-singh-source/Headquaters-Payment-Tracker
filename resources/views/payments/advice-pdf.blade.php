@@ -242,8 +242,12 @@
 {{-- Header --}}
 <div class="header">
     <div class="header-left">
-        <div class="company-name">IIPL</div>
-        <div class="company-tagline">Infrastructure &amp; Industrial Projects Ltd.</div>
+        @php $logoFile = public_path('logo.jpg'); @endphp
+        @if(is_file($logoFile))
+            <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($logoFile)) }}" alt="Inoviz Ideas Pvt Ltd" style="height:52px;">
+        @else
+            <div class="company-name">INOVIZ IDEAS PVT LTD</div>
+        @endif
     </div>
     <div class="header-right">
         <div class="doc-title">Payment Advice</div>
@@ -282,12 +286,33 @@
     </table>
 </div>
 
+{{-- Invoice & reference details --}}
+@if($payment->invoice_number || $payment->invoice_date || $payment->dn_number || $payment->po_number)
+<div class="section">
+    <div class="section-title">Invoice &amp; Reference Details</div>
+    <table class="info-table">
+        @if($payment->invoice_number)
+        <tr><td class="label">Invoice Number</td><td class="value">{{ $payment->invoice_number }}</td></tr>
+        @endif
+        @if($payment->invoice_date)
+        <tr><td class="label">Invoice Date</td><td class="value">{{ $payment->invoice_date->format('d F Y') }}</td></tr>
+        @endif
+        @if($payment->dn_number)
+        <tr><td class="label">DN Number</td><td class="value">{{ $payment->dn_number }}</td></tr>
+        @endif
+        @if($payment->po_number)
+        <tr><td class="label">PO / Work Order No.</td><td class="value">{{ $payment->po_number }}</td></tr>
+        @endif
+    </table>
+</div>
+@endif
+
 {{-- Amount Box --}}
 <div class="amount-box">
     <div class="amount-label">Amount Paid</div>
-    <div class="amount-value">Rs. {{ number_format($payment->amount_to_release, 2) }}</div>
+    <div class="amount-value">Rs. {{ money($payment->amount_to_release) }}</div>
     @if($payment->amount_due != $payment->amount_to_release)
-        <div class="amount-secondary">Total due: Rs. {{ number_format($payment->amount_due, 2) }}</div>
+        <div class="amount-secondary">Total due: Rs. {{ money($payment->amount_due) }}</div>
     @endif
 </div>
 
@@ -319,13 +344,14 @@
 </div>
 
 {{-- Narration --}}
-@if($payment->description || $payment->remarks)
+@if($payment->description || $payment->remarks || $payment->additional_info)
 <div class="section">
     <div class="section-title">Narration / Remarks</div>
     <div class="narration-box">
         @if($payment->description){{ $payment->description }}@endif
         @if($payment->description && $payment->remarks)<br>@endif
         @if($payment->remarks){{ $payment->remarks }}@endif
+        @if($payment->additional_info)@if($payment->description || $payment->remarks)<br>@endif{{ $payment->additional_info }}@endif
     </div>
 </div>
 @endif
@@ -335,7 +361,7 @@
     <div class="footer-left">
         <div class="footer-note">
             This is a computer-generated payment advice.<br>
-            IIPL Payment Tracker &nbsp;|&nbsp; {{ now()->format('d M Y') }}
+            Inoviz Ideas Pvt Ltd &nbsp;|&nbsp; {{ now()->format('d M Y') }}
         </div>
     </div>
     <div class="footer-right">

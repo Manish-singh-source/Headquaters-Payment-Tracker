@@ -9,14 +9,17 @@
         <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpg') }}?v=1">
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <style>
         * { box-sizing: border-box; }
+        body, body.font-sans { font-family: Inter, system-ui, sans-serif; }
+        h1, h2, h3, .auth-brand-name { font-family: "Inter Tight", Inter, system-ui, sans-serif; }
         body { margin:0; background:#090b0f; color:#eef0f3; }
         .auth-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem 1rem; background:radial-gradient(circle at 15% 10%, rgba(245,197,24,.12), transparent 32rem), #090b0f; }
         .auth-shell { width:min(960px, 100%); display:grid; grid-template-columns:.9fr 1.1fr; overflow:hidden; border:1px solid #252a32; border-radius:1.25rem; background:#11151b; box-shadow:0 24px 80px rgba(0,0,0,.45); }

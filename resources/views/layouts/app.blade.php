@@ -6,13 +6,23 @@
     <title>@yield('title', 'Dashboard') — IIPL Payment Tracker</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpg') }}?v=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <style>
+        :root {
+            --font-heading: "Inter Tight", Inter, system-ui, sans-serif;
+            --font-body: Inter, system-ui, sans-serif;
+        }
         *, *::before, *::after { box-sizing: border-box; }
         [x-cloak] { display: none !important; }
 
-        body { background: #0d0d0d; color: #e0e0e0; font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; }
+        body { background: #0d0d0d; color: #e0e0e0; font-family: var(--font-body); margin: 0; }
+        h1, h2, h3, header .page-heading { font-family: var(--font-heading); }
+        table, .tabular { font-variant-numeric: tabular-nums; }
+        input, select, textarea, button { font-family: inherit; }
         /* Keep paragraph copy readable on the dark dashboard theme. Inline and
            utility text colors are intentionally overridden for all app pages. */
         p, main p { color: #fff !important; }
@@ -280,10 +290,17 @@
 
     {{-- Tab navigation --}}
     <nav style="display:flex; overflow-x:auto; padding:0 1.5rem; gap:0.25rem;" class="desktop-nav">
-        @php $pendingCount = \App\Models\Payment::where('status','pending')->count(); @endphp
+        @php
+            $pendingCount  = \App\Models\Payment::where('status','pending')->count();
+            $rejectedCount = \App\Models\Payment::where('status','rejected')
+                ->whereNull('dismissed_at')
+                ->where('rejected_at', '>=', now()->subDays(30))
+                ->when(! auth()->user()->isApprover(), fn($q) => $q->where('requested_by', auth()->id()))
+                ->count();
+        @endphp
 
         <a href="{{ route('dashboard') }}" class="nav-tab {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-            Director view
+            {{ auth()->user()->canViewBalances() ? 'Director view' : 'My work' }}
             @if($pendingCount > 0)
                 <span class="badge-gold">{{ $pendingCount }}</span>
             @endif
@@ -296,6 +313,9 @@
         @if(auth()->user()->canAccess('payments'))
         <a href="{{ route('payments.index') }}" class="nav-tab {{ request()->routeIs('payments.*') ? 'active' : '' }}">
             Payments
+            @if($rejectedCount > 0)
+                <span class="badge-gold" style="background:#ef4444; color:#fff;" title="Rejected payments">{{ $rejectedCount }}</span>
+            @endif
         </a>
         @endif
         @if(auth()->user()->canAccess('receipts'))
@@ -327,7 +347,7 @@
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
         <div x-show="open" x-cloak style="margin-top:0.5rem; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:0.5rem; overflow:hidden;">
-            <a href="{{ route('dashboard') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('dashboard') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Director view</a>
+            <a href="{{ route('dashboard') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('dashboard') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">{{ auth()->user()->canViewBalances() ? 'Director view' : 'My work' }}</a>
             @if(auth()->user()->canAccess('daily-tracker'))<a href="{{ route('daily-tracker.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('daily-tracker.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Daily tracker</a>@endif
             @if(auth()->user()->canAccess('payments'))<a href="{{ route('payments.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('payments.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Payments</a>@endif
             @if(auth()->user()->canAccess('receipts'))<a href="{{ route('receipts.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('receipts.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Receipts</a>@endif

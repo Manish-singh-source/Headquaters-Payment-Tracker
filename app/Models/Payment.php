@@ -8,16 +8,22 @@ class Payment extends Model
 {
     protected $fillable = [
         'payment_number', 'payment_date', 'payee', 'description',
+        'invoice_number', 'invoice_date', 'dn_number', 'po_number', 'additional_info',
         'amount_due', 'amount_to_release', 'remarks', 'status',
         'bank_account_id', 'requested_by', 'approved_by', 'paid_by',
         'approved_at', 'paid_at', 'utr_number', 'rejection_reason',
+        'rejected_by', 'rejected_at', 'resubmitted_at', 'dismissed_at',
         'payment_advice_generated',
     ];
 
     protected $casts = [
         'payment_date' => 'date',
+        'invoice_date' => 'date',
         'approved_at' => 'datetime',
         'paid_at' => 'datetime',
+        'rejected_at' => 'datetime',
+        'resubmitted_at' => 'datetime',
+        'dismissed_at' => 'datetime',
         'amount_due' => 'decimal:2',
         'amount_to_release' => 'decimal:2',
         'payment_advice_generated' => 'boolean',
@@ -26,6 +32,7 @@ class Payment extends Model
     public function bankAccount() { return $this->belongsTo(BankAccount::class); }
     public function requestedBy() { return $this->belongsTo(User::class, 'requested_by'); }
     public function approvedBy() { return $this->belongsTo(User::class, 'approved_by'); }
+    public function rejectedBy() { return $this->belongsTo(User::class, 'rejected_by'); }
     public function paidBy() { return $this->belongsTo(User::class, 'paid_by'); }
     public function paymentAdvice() { return $this->hasOne(PaymentAdvice::class); }
 

@@ -1,0 +1,6 @@
+Date (DD/MM/YYYY),Received From (Debtor),Amount (₹),Reference / UTR,Remarks
+01/04/2026,ABC Traders,25000,UTR-APR-001,April opening receipt test
+05/04/2026,XYZ Services,18000,UTR-APR-002,Service payment
+12/04/2026,Demo Customer,12500,UTR-APR-003,Advance received
+20/04/2026,Northstar Pvt Ltd,32000,UTR-APR-004,Invoice collection
+03/05/2026,ABC Traders,15000,UTR-MAY-001,May receipt test

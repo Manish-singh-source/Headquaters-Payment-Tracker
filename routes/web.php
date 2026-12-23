@@ -22,9 +22,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('payments', PaymentController::class)->middleware('area:payments')->except(['destroy']);
     Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])->middleware('area:payments')->name('payments.destroy');
     Route::post('/payments/{payment}/approve', [PaymentController::class, 'approve'])->middleware('area:payments')->name('payments.approve');
+    Route::post('/payments/{payment}/dismiss', [PaymentController::class, 'dismiss'])->middleware('area:payments')->name('payments.dismiss');
     Route::post('/payments/{payment}/reject', [PaymentController::class, 'reject'])->middleware('area:payments')->name('payments.reject');
     Route::post('/payments/{payment}/mark-paid', [PaymentController::class, 'markPaid'])->middleware('area:payments')->name('payments.mark-paid');
     Route::get('/payments/{payment}/advice', [PaymentController::class, 'generateAdvice'])->middleware('area:payments')->name('payments.advice');
+    Route::get('/payments/{payment}/advice/details', [PaymentController::class, 'adviceForm'])->middleware('area:payments')->name('payments.advice.form');
+    Route::post('/payments/{payment}/advice', [PaymentController::class, 'storeAdvice'])->middleware('area:payments')->name('payments.advice.store');
 
     // Receipts
     Route::get('/receipts', [ReceiptController::class, 'index'])->middleware('area:receipts')->name('receipts.index');

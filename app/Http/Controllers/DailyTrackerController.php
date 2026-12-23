@@ -6,6 +6,7 @@ use App\Models\Adjustment;
 use App\Models\BankAccount;
 use App\Models\Payment;
 use App\Models\Receipt;
+use App\Services\BalanceService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -32,6 +33,7 @@ class DailyTrackerController extends Controller
                 'credit'      => 0,
                 'reference'   => $p->utr_number,
                 'bank'        => $p->bankAccount?->name,
+                'bank_id'     => $p->bank_account_id,
             ]);
 
         $receipts = Receipt::with('bankAccount')
@@ -48,6 +50,7 @@ class DailyTrackerController extends Controller
                 'credit'      => $r->amount,
                 'reference'   => $r->reference_number,
                 'bank'        => $r->bankAccount?->name,
+                'bank_id'     => $r->bank_account_id,
             ]);
 
         $adjustments = Adjustment::with('bankAccount')
@@ -63,31 +66,34 @@ class DailyTrackerController extends Controller
                 'credit'      => $a->type === 'credit' ? $a->amount : 0,
                 'reference'   => null,
                 'bank'        => $a->bankAccount?->name,
+                'bank_id'     => $a->bank_account_id,
             ]);
 
         $entries = $payments->concat($receipts)->concat($adjustments)->sortBy('date')->values();
 
-        // Calculate running balance
-        $bankAccounts = BankAccount::where('is_active', true)->get();
-        $openingBalance = $bankAccounts->sum('opening_balance');
+        // Opening / closing come from the shared BalanceService (respects each bank's
+        // opening_balance_date, includes adjustments, works for any date range).
+        $balances       = new BalanceService();
+        $bankAccounts   = $balances->banks();
+        $daySummary     = $balances->series($fromDate, $toDate);
+        $openingBalance = $balances->opening($fromDate);
+        $closingBalance = $balances->closing($toDate);
 
-        // Add receipts/payments before fromDate
-        $preReceipts  = Receipt::where('receipt_date', '<', $fromDate)->sum('amount');
-        $prePayments  = Payment::where('status', 'paid')->where('paid_at', '<', $fromDate->copy()->startOfDay())->sum('amount_to_release');
-        $preAdjCredit = Adjustment::where('type', 'credit')->where('adjustment_date', '<', $fromDate)->sum('amount');
-        $preAdjDebit  = Adjustment::where('type', 'debit')->where('adjustment_date', '<', $fromDate)->sum('amount');
-
-        $runningBalance = $openingBalance + $preReceipts - $prePayments + $preAdjCredit - $preAdjDebit;
-
+        // Running balance per entry, restarted from each day's opening balance.
         $entriesWithBalance = collect();
-        foreach ($entries as $entry) {
-            $runningBalance += $entry['credit'] - $entry['debit'];
-            $entriesWithBalance->push(array_merge($entry, ['balance' => $runningBalance]));
+        $byDay = $entries->groupBy('date');
+        foreach ($byDay as $date => $dayEntries) {
+            $running = $daySummary[$date]['opening'] ?? 0;
+            foreach ($dayEntries as $entry) {
+                if ($balances->counted($entry['bank_id'] ?? null, $date)) {
+                    $running += $entry['credit'] - $entry['debit'];
+                }
+                $entriesWithBalance->push(array_merge($entry, ['balance' => $running]));
+            }
         }
-
         return view('daily-tracker.index', compact(
             'entriesWithBalance', 'fromDate', 'toDate', 'search',
-            'openingBalance', 'bankAccounts'
+            'openingBalance', 'closingBalance', 'daySummary', 'bankAccounts'
         ));
     }
 }

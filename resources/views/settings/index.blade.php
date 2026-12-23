@@ -71,10 +71,10 @@
                                 @if($bank->ifsc_code) · {{ $bank->ifsc_code }}@endif
                             </div>
                             <div style="font-size:0.78rem; color:#F5C518; font-weight:600; margin-top:0.25rem;">
-                                Current Balance: ₹{{ number_format($bank->current_balance, 2) }}
+                                Current Balance: ₹{{ money($bank->current_balance) }}
                             </div>
                             <div style="font-size:0.68rem; color:#666; margin-top:0.1rem;">
-                                Opening ₹{{ number_format($bank->opening_balance, 2) }} as on {{ \Carbon\Carbon::parse($bank->opening_balance_date)->format('d M Y') }}
+                                Opening ₹{{ money($bank->opening_balance) }} as on {{ \Carbon\Carbon::parse($bank->opening_balance_date)->format('d M Y') }}
                             </div>
                         </div>
                         <div style="display:flex; align-items:center; gap:0.5rem; flex-shrink:0;">

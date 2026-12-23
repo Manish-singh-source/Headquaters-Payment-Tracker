@@ -13,7 +13,7 @@ class PaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Payment::with('requestedBy', 'approvedBy', 'bankAccount')
+        $query = Payment::with('requestedBy', 'approvedBy', 'rejectedBy', 'bankAccount')
             ->orderBy('created_at', 'desc');
 
         if ($request->status) {
@@ -22,7 +22,9 @@ class PaymentController extends Controller
         if ($request->search) {
             $query->where(function ($q) use ($request) {
                 $q->where('payee', 'like', "%{$request->search}%")
-                  ->orWhere('payment_number', 'like', "%{$request->search}%");
+                  ->orWhere('payment_number', 'like', "%{$request->search}%")
+                  ->orWhere('invoice_number', 'like', "%{$request->search}%")
+                  ->orWhere('dn_number', 'like', "%{$request->search}%");
             });
         }
         if ($request->from_date) {
@@ -48,8 +50,9 @@ class PaymentController extends Controller
     public function edit(Payment $payment)
     {
         abort_unless(Auth::user()->canManagePayments(), 403);
-        abort_unless($payment->status === 'pending', 403, 'Only pending payments can be edited.');
+        abort_unless(in_array($payment->status, ['pending', 'rejected'], true), 403, 'Only pending or rejected payments can be edited.');
 
+        $payment->load('rejectedBy');
         $bankAccounts = BankAccount::where('is_active', true)->get();
         return view('payments.create', compact('payment', 'bankAccounts'));
     }
@@ -80,7 +83,7 @@ class PaymentController extends Controller
     public function update(Request $request, Payment $payment)
     {
         abort_unless(Auth::user()->canManagePayments(), 403);
-        abort_unless($payment->status === 'pending', 403, 'Only pending payments can be edited.');
+        abort_unless(in_array($payment->status, ['pending', 'rejected'], true), 403, 'Only pending or rejected payments can be edited.');
 
         $validated = $request->validate([
             'payment_date'      => 'required|date',
@@ -92,15 +95,35 @@ class PaymentController extends Controller
             'remarks'           => 'nullable|string',
         ]);
 
+        // Editing a rejected payment sends it back for approval (the earlier rejection stays on record).
+        $resubmit = $payment->status === 'rejected';
+        if ($resubmit) {
+            $validated['status']         = 'pending';
+            $validated['resubmitted_at'] = now();
+        }
+
         $payment->update($validated);
 
-        return redirect()->route('payments.index')->with('success', 'Payment request updated successfully.');
+        return redirect()->route('payments.index')->with('success', $resubmit
+            ? 'Payment corrected and resubmitted for approval.'
+            : 'Payment request updated successfully.');
     }
 
     public function show(Payment $payment)
     {
-        $payment->load('requestedBy', 'approvedBy', 'paidBy', 'bankAccount', 'paymentAdvice');
+        $payment->load('requestedBy', 'approvedBy', 'rejectedBy', 'paidBy', 'bankAccount', 'paymentAdvice');
         return view('payments.show', compact('payment'));
+    }
+
+    /** Close a rejected payment without correcting it: hides it from the dashboard and badge, record stays as Rejected. */
+    public function dismiss(Payment $payment)
+    {
+        abort_unless(Auth::user()->canManagePayments() || Auth::user()->isApprover(), 403);
+        abort_unless($payment->status === 'rejected', 422, 'Only rejected payments can be dismissed.');
+
+        $payment->update(['dismissed_at' => now()]);
+
+        return back()->with('success', 'Rejected payment dismissed. It stays in the Payments list as Rejected.');
     }
 
     public function approve(Payment $payment)
@@ -122,16 +145,17 @@ class PaymentController extends Controller
         abort_unless(Auth::user()->isApprover(), 403);
         abort_unless($payment->status === 'pending', 422, 'Payment is not pending.');
 
-        $request->validate(['rejection_reason' => 'required|string']);
+        $request->validate(['rejection_reason' => 'required|string|min:3|max:1000']);
 
         $payment->update([
             'status'           => 'rejected',
-            'approved_by'      => Auth::id(),
-            'approved_at'      => now(),
-            'rejection_reason' => $request->rejection_reason,
+            'rejected_by'      => Auth::id(),
+            'rejected_at'      => now(),
+            'dismissed_at'     => null,
+            'rejection_reason' => trim($request->rejection_reason),
         ]);
 
-        return back()->with('success', 'Payment rejected.');
+        return back()->with('success', 'Payment rejected. The requester will see the reason and can correct and resubmit it.');
     }
 
     public function markPaid(Request $request, Payment $payment)
@@ -155,10 +179,47 @@ class PaymentController extends Controller
         return back()->with('success', 'Payment marked as paid.');
     }
 
+    /** Download the advice. First time: ask for the invoice / reference details before generating. */
     public function generateAdvice(Payment $payment)
     {
         abort_unless($payment->status === 'paid', 422, 'Payment must be paid first.');
 
+        if (! $payment->payment_advice_generated) {
+            return redirect()->route('payments.advice.form', $payment);
+        }
+
+        return $this->buildAdvice($payment);
+    }
+
+    /** Form: invoice no., DN no., etc. (prefilled when editing an advice that already exists). */
+    public function adviceForm(Payment $payment)
+    {
+        abort_unless($payment->status === 'paid', 422, 'Payment must be paid first.');
+        abort_unless(Auth::user()->canManagePayments() || Auth::user()->isApprover(), 403);
+
+        $payment->load('bankAccount', 'requestedBy');
+        return view('payments.advice-form', compact('payment'));
+    }
+
+    /** Save the details, then generate and download the advice PDF. */
+    public function storeAdvice(Request $request, Payment $payment)
+    {
+        abort_unless($payment->status === 'paid', 422, 'Payment must be paid first.');
+        abort_unless(Auth::user()->canManagePayments() || Auth::user()->isApprover(), 403);
+
+        $payment->update($request->validate([
+            'invoice_number'  => 'nullable|string|max:100',
+            'invoice_date'    => 'nullable|date',
+            'dn_number'       => 'nullable|string|max:100',
+            'po_number'       => 'nullable|string|max:100',
+            'additional_info' => 'nullable|string|max:2000',
+        ]));
+
+        return $this->buildAdvice($payment->fresh());
+    }
+
+    private function buildAdvice(Payment $payment)
+    {
         $advice = PaymentAdvice::firstOrCreate(
             ['payment_id' => $payment->id],
             [
@@ -182,7 +243,6 @@ class PaymentController extends Controller
 
         return $pdf->download($fileName);
     }
-
     public function destroy(Payment $payment)
     {
         abort_unless(Auth::user()->canManagePayments(), 403);

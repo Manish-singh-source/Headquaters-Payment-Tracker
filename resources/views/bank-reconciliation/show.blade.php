@@ -50,13 +50,13 @@
                     <div class="text-slate-700 truncate">{{ $item->narration ?: '—' }}</div>
                 </td>
                 <td class="px-5 py-3 text-right {{ $item->debit > 0 ? 'text-red-600 font-semibold' : 'text-slate-300' }}">
-                    {{ $item->debit > 0 ? '₹' . number_format($item->debit, 2) : '—' }}
+                    {{ $item->debit > 0 ? '₹' . money($item->debit) : '—' }}
                 </td>
                 <td class="px-5 py-3 text-right {{ $item->credit > 0 ? 'text-green-600 font-semibold' : 'text-slate-300' }}">
-                    {{ $item->credit > 0 ? '₹' . number_format($item->credit, 2) : '—' }}
+                    {{ $item->credit > 0 ? '₹' . money($item->credit) : '—' }}
                 </td>
                 <td class="px-5 py-3 text-right text-slate-600">
-                    {{ $item->balance > 0 ? '₹' . number_format($item->balance, 2) : '—' }}
+                    {{ $item->balance > 0 ? '₹' . money($item->balance) : '—' }}
                 </td>
                 <td class="px-5 py-3 text-center">
                     @if($item->matched_type === 'unmatched')

@@ -1,10 +1,17 @@
 @extends('layouts.app')
-@section('title', isset($payment) ? 'Edit Payment Request' : 'New Payment Request')
-@section('page-title', isset($payment) ? 'Edit Payment Request' : 'New Payment Request')
+@section('title', isset($payment) ? ($payment->status === 'rejected' ? 'Correct & Resubmit Payment' : 'Edit Payment Request') : 'New Payment Request')
+@section('page-title', isset($payment) ? ($payment->status === 'rejected' ? 'Correct & Resubmit Payment' : 'Edit Payment Request') : 'New Payment Request')
 @section('breadcrumb', isset($payment) ? 'Payments / Edit Request' : 'Payments / New Request')
 
 @section('content')
 <div class="max-w-2xl mx-auto">
+    @if(isset($payment) && $payment->status === 'rejected')
+    <div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+        <div class="text-sm font-semibold text-red-800">Rejected by {{ $payment->rejectedBy?->name ?? '—' }}@if($payment->rejected_at) on {{ $payment->rejected_at->format('d M Y, h:i A') }}@endif</div>
+        <div class="text-sm text-red-700 mt-1"><span class="font-medium">Reason:</span> {{ $payment->rejection_reason }}</div>
+        <div class="text-xs text-red-500 mt-2">Fix the details below and save. The payment goes back to approval as pending.</div>
+    </div>
+    @endif
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
         <form method="POST" action="{{ isset($payment) ? route('payments.update', $payment) : route('payments.store') }}" class="space-y-5">
             @csrf
@@ -68,7 +75,7 @@
 
             <div class="flex items-center gap-3 pt-2">
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors">
-                    {{ isset($payment) ? 'Save Changes' : 'Submit Request' }}
+                    {{ isset($payment) ? ($payment->status === 'rejected' ? 'Save & Resubmit for Approval' : 'Save Changes') : 'Submit Request' }}
                 </button>
                 <a href="{{ route('payments.index') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-6 py-2.5 rounded-lg text-sm font-medium transition-colors">
                     Cancel

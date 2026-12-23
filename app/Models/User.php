@@ -45,11 +45,19 @@ class User extends Authenticatable
         if ($this->isSuperAdmin() || $this->role === 'admin') return true;
 
         return match ($area) {
-            'dashboard', 'daily-tracker', 'payments', 'reports' => in_array($this->role, ['director', 'approver', 'accounts'], true),
+            'dashboard', 'payments' => in_array($this->role, ['director', 'approver', 'accounts'], true),
+            // Ledger / balance views: not for accounts (they work on payments and receipts only)
+            'daily-tracker', 'reports' => in_array($this->role, ['director', 'approver'], true),
             'receipts', 'bank-reconciliation' => in_array($this->role, ['director', 'accounts'], true),
             'settings' => false,
             default => false,
         };
+    }
+
+    /** Accounts staff do the day-to-day entries; they must not see bank balances, opening/closing or ledgers. */
+    public function canViewBalances(): bool
+    {
+        return $this->isSuperAdmin() || $this->role !== 'accounts';
     }
 
     public function canManagePayments(): bool

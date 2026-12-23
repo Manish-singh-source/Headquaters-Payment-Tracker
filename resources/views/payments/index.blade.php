@@ -25,13 +25,13 @@
                 style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#666; cursor:pointer; font-size:1.25rem; line-height:1;">&times;</button>
         <h3 style="color:#e0e0e0; font-size:1rem; font-weight:700; margin:0 0 0.5rem;">Bulk Upload Payments</h3>
         <p style="color:#999; font-size:0.78rem; margin:0 0 1.25rem;">
-            Upload an Excel or CSV file. All uploaded payments will be set to <strong style="color:#F5C518;">Pending</strong> status for approval.
+            Upload an Excel or CSV file. Uploaded payments are set to <strong style="color:#F5C518;">Pending</strong> for approval, unless you tick <em>historical</em> below.
             <a href="{{ route('bulk.payments-sample') }}" style="color:#F5C518; text-decoration:none;">Download sample file →</a>
         </p>
         <form method="POST" action="{{ route('bulk.upload-payments') }}" enctype="multipart/form-data">
             @csrf
             <div style="margin-bottom:1rem;">
-                <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">Bank Account <span style="color:#f87171;">*</span></label>
+                <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">Bank Account <span style="color:#f87171;">*</span> <span style="color:#666;">(used for rows with no Bank column value)</span></label>
                 <select name="bank_account_id" required>
                     <option value="">Select bank account...</option>
                     @foreach(\App\Models\BankAccount::where('is_active',true)->get() as $bank)
@@ -39,11 +39,20 @@
                     @endforeach
                 </select>
             </div>
+            @if(auth()->user()->isApprover())
+            <div style="margin-bottom:1rem;">
+                <label style="font-size:0.78rem; color:#e0e0e0; display:flex; gap:0.5rem; align-items:flex-start; cursor:pointer;">
+                    <input type="checkbox" name="mark_paid" value="1" style="margin-top:0.2rem;">
+                    <span>Historical data (April till now): import as <strong style="color:#F5C518;">Paid</strong> on the row's date
+                        <span style="display:block; font-size:0.68rem; color:#777;">Counts in balances immediately. Rows dated before the bank's opening balance date are skipped.</span></span>
+                </label>
+            </div>
+            @endif
             <div style="margin-bottom:1.25rem;">
                 <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">File (Excel / CSV) <span style="color:#f87171;">*</span></label>
                 <input type="file" name="bulk_file" required accept=".xlsx,.xls,.csv"
                        style="font-size:0.8rem; color:#ccc;">
-                <div style="font-size:0.68rem; color:#666; margin-top:0.4rem;">Columns: Date · Payee Name · Amount Due · Amount to Release · Remarks</div>
+                <div style="font-size:0.68rem; color:#666; margin-top:0.4rem;">Columns: Date · Payee Name · Amount Due · Amount to Release · Remarks · Bank (optional: bank name or account no.)</div>
             </div>
             <div style="display:flex; gap:0.75rem;">
                 <button type="submit" class="btn-gold" style="flex:1; justify-content:center;">Upload & Create</button>
@@ -110,8 +119,8 @@
                         <div style="font-size:0.72rem; color:#666; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ $payment->remarks }}</div>
                     @endif
                 </td>
-                <td style="text-align:right; color:#aaa;">₹{{ number_format($payment->amount_due, 2) }}</td>
-                <td style="text-align:right; font-weight:700; color:#e0e0e0;">₹{{ number_format($payment->amount_to_release, 2) }}</td>
+                <td style="text-align:right; color:#aaa;">₹{{ money($payment->amount_due) }}</td>
+                <td style="text-align:right; font-weight:700; color:#e0e0e0;">₹{{ money($payment->amount_to_release) }}</td>
                 <td style="text-align:center;">
                     <span class="chip
                         @if($payment->status==='pending') chip-pending
@@ -120,6 +129,14 @@
                         @else chip-rejected @endif">
                         {{ ucfirst($payment->status) }}
                     </span>
+                    @if($payment->status === 'rejected')
+                        <div style="font-size:0.7rem; color:#fca5a5; margin-top:0.35rem; max-width:200px; margin-left:auto; margin-right:auto; text-align:left;" title="{{ $payment->rejection_reason }}">
+                            {{ \Illuminate\Support\Str::limit($payment->rejection_reason, 70) }}
+                            <div style="color:#777; margin-top:0.1rem;">— {{ $payment->rejectedBy?->name }}@if($payment->rejected_at), {{ $payment->rejected_at->format('d M') }}@endif</div>
+                        </div>
+                    @elseif($payment->status === 'pending' && $payment->resubmitted_at)
+                        <div style="font-size:0.68rem; color:#F5C518; margin-top:0.3rem;">Resubmitted {{ $payment->resubmitted_at->format('d M') }}</div>
+                    @endif
                 </td>
                 <td style="font-size:0.78rem; color:#888;">{{ $payment->requestedBy?->name }}</td>
                 {{-- Payment Advice --}}
@@ -145,6 +162,14 @@
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn-red" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Delete</button>
                             </form>
+                        @endif
+
+                        {{-- Rejected: correct and send back for approval --}}
+                        @if($payment->status === 'rejected' && auth()->user()->canManagePayments())
+                            <a href="{{ route('payments.edit', $payment) }}" class="btn-gold" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Correct &amp; resubmit</a>
+                        @endif
+                        @if($payment->status === 'rejected' && !$payment->dismissed_at && (auth()->user()->canManagePayments() || auth()->user()->isApprover()))
+                            <form method="POST" action="{{ route('payments.dismiss', $payment) }}" style="margin:0;" onsubmit="return confirm('Dismiss this rejected payment without resubmitting?')">@csrf<button type="submit" class="btn-dark" style="font-size:0.68rem; padding:0.25rem 0.6rem;">Dismiss</button></form>
                         @endif
 
                         {{-- Approve / Reject for approvers on pending payments --}}

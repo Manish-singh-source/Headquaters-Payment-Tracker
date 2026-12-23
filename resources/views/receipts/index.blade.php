@@ -19,13 +19,13 @@
                 style="position:absolute; top:1rem; right:1rem; background:none; border:none; color:#666; cursor:pointer; font-size:1.25rem; line-height:1;">&times;</button>
         <h3 style="color:#e0e0e0; font-size:1rem; font-weight:700; margin:0 0 0.5rem;">Bulk Upload Receipts</h3>
         <p style="color:#999; font-size:0.78rem; margin:0 0 1.25rem;">
-            Upload an Excel or CSV file. Each row becomes a receipt entry.
+            Upload an Excel or CSV file. Each row becomes a receipt entry. Rows dated before the bank's opening balance date are skipped.
             <a href="{{ route('bulk.receipts-sample') }}" style="color:#F5C518; text-decoration:none;">Download sample file →</a>
         </p>
         <form method="POST" action="{{ route('bulk.upload-receipts') }}" enctype="multipart/form-data">
             @csrf
             <div style="margin-bottom:1rem;">
-                <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">Bank Account <span style="color:#f87171;">*</span></label>
+                <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">Bank Account <span style="color:#f87171;">*</span> <span style="color:#666;">(used for rows with no Bank column value)</span></label>
                 <select name="bank_account_id" required>
                     <option value="">Select bank account...</option>
                     @foreach($bankAccounts as $bank)
@@ -37,7 +37,7 @@
                 <label style="font-size:0.72rem; color:#999; display:block; margin-bottom:0.4rem;">File (Excel / CSV) <span style="color:#f87171;">*</span></label>
                 <input type="file" name="bulk_file" required accept=".xlsx,.xls,.csv"
                        style="font-size:0.8rem; color:#ccc;">
-                <div style="font-size:0.68rem; color:#666; margin-top:0.4rem;">Columns: Date · Received From · Amount · Reference/UTR · Remarks</div>
+                <div style="font-size:0.68rem; color:#666; margin-top:0.4rem;">Columns: Date · Received From · Amount · Reference/UTR · Remarks · Bank (optional: bank name or account no.)</div>
             </div>
             <div style="display:flex; gap:0.75rem;">
                 <button type="submit" class="btn-gold" style="flex:1; justify-content:center;">Upload & Create</button>
@@ -144,7 +144,7 @@
                             <div class="font-medium text-slate-800">{{ $receipt->debtor }}</div>
                             @if($receipt->remarks)<div class="text-xs text-slate-400 truncate max-w-xs">{{ $receipt->remarks }}</div>@endif
                         </td>
-                        <td class="px-4 py-3 text-right font-semibold text-green-700">₹{{ number_format($receipt->amount, 2) }}</td>
+                        <td class="px-4 py-3 text-right font-semibold text-green-700">₹{{ money($receipt->amount) }}</td>
                         <td class="px-4 py-3 font-mono text-xs text-slate-500">{{ $receipt->reference_number ?? '—' }}</td>
                         <td class="px-4 py-3 text-center">
                             @if($receipt->is_reconciled)

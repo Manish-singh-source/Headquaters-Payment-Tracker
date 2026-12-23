@@ -35,12 +35,16 @@
 {{-- Summary Cards --}}
 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.75rem; margin-bottom:1.25rem;">
     <div style="background:#161616; border:1px solid #222; border-radius:0.75rem; padding:1rem 1.25rem;">
+        <div style="font-size:0.72rem; color:#999; margin-bottom:0.3rem;">Opening Balance</div>
+        <div style="font-size:1.1rem; font-weight:700; color:#e0e0e0;">₹{{ money($openingBalance) }}</div>
+    </div>
+    <div style="background:#161616; border:1px solid #222; border-radius:0.75rem; padding:1rem 1.25rem;">
         <div style="font-size:0.72rem; color:#999; margin-bottom:0.3rem;">Total Credits</div>
-        <div style="font-size:1.1rem; font-weight:700; color:#4ade80;">₹{{ number_format($entriesWithBalance->sum('credit'), 2) }}</div>
+        <div style="font-size:1.1rem; font-weight:700; color:#4ade80;">₹{{ money($entriesWithBalance->sum('credit')) }}</div>
     </div>
     <div style="background:#161616; border:1px solid #222; border-radius:0.75rem; padding:1rem 1.25rem;">
         <div style="font-size:0.72rem; color:#999; margin-bottom:0.3rem;">Total Debits</div>
-        <div style="font-size:1.1rem; font-weight:700; color:#f87171;">₹{{ number_format($entriesWithBalance->sum('debit'), 2) }}</div>
+        <div style="font-size:1.1rem; font-weight:700; color:#f87171;">₹{{ money($entriesWithBalance->sum('debit')) }}</div>
     </div>
     <div style="background:#161616; border:1px solid #222; border-radius:0.75rem; padding:1rem 1.25rem;">
         <div style="font-size:0.72rem; color:#999; margin-bottom:0.3rem;">Transactions</div>
@@ -48,7 +52,7 @@
     </div>
     <div style="background:#161616; border:1px solid #222; border-radius:0.75rem; padding:1rem 1.25rem;">
         <div style="font-size:0.72rem; color:#999; margin-bottom:0.3rem;">Closing Balance</div>
-        <div style="font-size:1.1rem; font-weight:700; color:#F5C518;">₹{{ number_format($entriesWithBalance->last()['balance'] ?? 0, 2) }}</div>
+        <div style="font-size:1.1rem; font-weight:700; color:{{ $closingBalance < 0 ? '#f87171' : '#F5C518' }};">₹{{ money($closingBalance) }}</div>
     </div>
 </div>
 
@@ -76,8 +80,8 @@
             @php
                 $dayCredit  = $dayEntries->sum('credit');
                 $dayDebit   = $dayEntries->sum('debit');
-                $dayOpen    = $dayEntries->first()['balance'] - $dayEntries->first()['credit'] + $dayEntries->first()['debit'];
-                $dayClose   = $dayEntries->last()['balance'];
+                $dayOpen    = $daySummary[$date]['opening'] ?? 0;
+                $dayClose   = $daySummary[$date]['closing'] ?? 0;
                 $isToday    = $date === now()->toDateString();
             @endphp
             {{-- Day header row --}}
@@ -89,10 +93,10 @@
                             @if($isToday) <span style="font-size:0.68rem; color:#F5C518; font-weight:500;">&nbsp;· Today</span>@endif
                         </span>
                         <span style="font-size:0.72rem; color:#999; display:flex; gap:1.25rem;">
-                            <span>Opening <strong style="color:#ccc;">₹{{ number_format($dayOpen, 2) }}</strong></span>
-                            @if($dayCredit > 0)<span>Received <strong style="color:#4ade80;">₹{{ number_format($dayCredit, 2) }}</strong></span>@endif
-                            @if($dayDebit > 0)<span>Paid <strong style="color:#f87171;">₹{{ number_format($dayDebit, 2) }}</strong></span>@endif
-                            <span>Closing <strong style="color:#F5C518;">₹{{ number_format($dayClose, 2) }}</strong></span>
+                            <span>Opening <strong style="color:#ccc;">₹{{ money($dayOpen) }}</strong></span>
+                            @if($dayCredit > 0)<span>Received <strong style="color:#4ade80;">₹{{ money($dayCredit) }}</strong></span>@endif
+                            @if($dayDebit > 0)<span>Paid <strong style="color:#f87171;">₹{{ money($dayDebit) }}</strong></span>@endif
+                            <span>Closing <strong style="color:#F5C518;">₹{{ money($dayClose) }}</strong></span>
                         </span>
                     </div>
                 </td>
@@ -118,13 +122,13 @@
                 </td>
                 <td style="padding:0.55rem 1rem; font-size:0.78rem; color:#888;">{{ $entry['bank'] ?? '—' }}</td>
                 <td style="padding:0.55rem 1rem; text-align:right; font-weight:600; color:{{ $entry['debit'] > 0 ? '#f87171' : '#2a2a2a' }};">
-                    {{ $entry['debit'] > 0 ? '₹' . number_format($entry['debit'], 2) : '—' }}
+                    {{ $entry['debit'] > 0 ? '₹' . money($entry['debit']) : '—' }}
                 </td>
                 <td style="padding:0.55rem 1rem; text-align:right; font-weight:600; color:{{ $entry['credit'] > 0 ? '#4ade80' : '#2a2a2a' }};">
-                    {{ $entry['credit'] > 0 ? '₹' . number_format($entry['credit'], 2) : '—' }}
+                    {{ $entry['credit'] > 0 ? '₹' . money($entry['credit']) : '—' }}
                 </td>
                 <td style="padding:0.55rem 1rem; text-align:right; font-weight:700; color:{{ $entry['balance'] >= 0 ? '#e0e0e0' : '#f87171' }};">
-                    ₹{{ number_format($entry['balance'], 2) }}
+                    ₹{{ money($entry['balance']) }}
                 </td>
                 <td style="padding:0.55rem 1rem; text-align:center;">
                     @if($entry['view_url'])
