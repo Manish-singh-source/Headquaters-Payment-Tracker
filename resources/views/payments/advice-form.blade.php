@@ -36,33 +36,55 @@
         <h2 class="text-base font-semibold text-slate-800 mb-1">Invoice &amp; reference details</h2>
         <p class="text-xs text-slate-400 mb-5">These are printed on the payment advice PDF. All fields are optional; blank ones are left out of the PDF.</p>
 
+        @php
+            $rows = array_values(old('invoices', $payment->invoiceLines())) ?: [[]];
+            $rows = array_map(fn($l) => ['number' => $l['number'] ?? '', 'amount' => (string) ($l['amount'] ?? '')], $rows);
+        @endphp
         <form method="POST" action="{{ route('payments.advice.store', $payment) }}" class="space-y-5"
-              x-data="{ invoice: @js((string) old('invoice_amount', $payment->invoice_amount)), paid: {{ (float) $payment->amount_to_release }},
-                        get balance() { return Math.round((this.invoice - this.paid) * 100) / 100 },
-                        inr(v) { return '₹' + Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
+              x-data="{ rows: @js($rows).map((r, i) => ({ ...r, key: i })), next: {{ count($rows) }}, paid: {{ (float) $payment->amount_to_release }},
+                        add() { this.rows.push({ key: this.next++, number: '', amount: '' }) },
+                        get total() { return this.rows.reduce((t, r) => t + (parseFloat(r.amount) || 0), 0) },
+                        get balance() { return Math.round((this.total - this.paid) * 100) / 100 },
+                        inr(v) { return '₹' + Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) } }">
             @csrf
+
+            <div style="max-width:14rem;">
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">Invoice Date</label>
+                <input type="date" name="invoice_date" value="{{ old('invoice_date', $payment->invoice_date?->format('Y-m-d')) }}" class="{{ $field }}">
+                @error('invoice_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="space-y-3">
+                <label class="block text-sm font-medium text-slate-700">Invoices</label>
+                <template x-for="(row, i) in rows" :key="row.key">
+                    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:flex-end;">
+                        <div style="flex:2 1 11rem;">
+                            <div class="text-xs text-slate-400 mb-1">Invoice Number</div>
+                            <input type="text" :name="`invoices[${i}][number]`" x-model="row.number" placeholder="e.g. INV-2026-0142" class="{{ $field }}">
+                        </div>
+                        <div style="flex:1 1 9rem;">
+                            <div class="text-xs text-slate-400 mb-1">Amount (₹)</div>
+                            <input type="number" :name="`invoices[${i}][amount]`" x-model="row.amount" step="0.01" min="0.01" placeholder="0.00" class="{{ $field }}">
+                        </div>
+                        <button type="button" class="btn-dark" style="padding:0.6rem 0.8rem;" title="Remove invoice"
+                                x-show="rows.length > 1" @click="rows.splice(i, 1)">&times;</button>
+                    </div>
+                </template>
+                @foreach($errors->get('invoices.*') as $messages)
+                    <p class="text-red-500 text-xs">{{ $messages[0] }}</p>
+                @endforeach
+                <button type="button" class="btn-dark" style="padding:0.4rem 0.875rem; font-size:0.78rem;" @click="add()">+ Add invoice</button>
+            </div>
+
+            <div style="border-top:1px solid #222; padding-top:0.75rem; font-size:0.85rem;">
+                <div style="display:flex; justify-content:space-between;"><span>Total invoice amount</span><strong x-text="inr(total)"></strong></div>
+                <div style="display:flex; justify-content:space-between;"><span>Final payment</span><strong>₹{{ money($payment->amount_to_release) }}</strong></div>
+                <div style="display:flex; justify-content:space-between;" x-show="total > 0 && rows.every(r => r.amount !== '' || r.number === '')">
+                    <span x-text="balance < 0 ? 'Paid over invoice' : 'Balance pending'"></span><strong x-text="inr(balance)"></strong>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Invoice Number</label>
-                    <input type="text" name="invoice_number" value="{{ old('invoice_number', $payment->invoice_number) }}" placeholder="e.g. INV-2026-0142" class="{{ $field }}">
-                    @error('invoice_number')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Invoice Date</label>
-                    <input type="date" name="invoice_date" value="{{ old('invoice_date', $payment->invoice_date?->format('Y-m-d')) }}" class="{{ $field }}">
-                    @error('invoice_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Invoice Amount (₹)</label>
-                    <input type="number" name="invoice_amount" x-model="invoice" value="{{ old('invoice_amount', $payment->invoice_amount) }}" step="0.01" min="0.01" placeholder="0.00" class="{{ $field }}">
-                    @error('invoice_amount')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Final Payment (₹)</label>
-                    <input type="text" value="{{ money($payment->amount_to_release) }}" readonly class="{{ $field }}">
-                    <p class="text-xs text-slate-400 mt-1" x-show="invoice !== ''" x-cloak
-                       x-text="balance > 0 ? 'Balance pending: ' + inr(balance) : (balance < 0 ? 'Paid over invoice: ' + inr(balance) : 'Invoice fully paid')"></p>
-                </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1.5">DN Number (Debit Note)</label>
                     <input type="text" name="dn_number" value="{{ old('dn_number', $payment->dn_number) }}" placeholder="e.g. DN-0031" class="{{ $field }}">

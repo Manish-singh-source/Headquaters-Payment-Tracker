@@ -287,19 +287,40 @@
 </div>
 
 {{-- Invoice & reference details --}}
-@if($payment->invoice_number || $payment->invoice_date || $payment->invoice_amount || $payment->dn_number || $payment->po_number)
+@php $lines = $payment->invoiceLines(); @endphp
+@if($lines || $payment->invoice_date)
 <div class="section">
-    <div class="section-title">Invoice &amp; Reference Details</div>
+    <div class="section-title">Invoice Details</div>
+    @if($payment->invoice_date)
+    <div style="padding:0 8px 6px;">Invoice Date: <strong>{{ $payment->invoice_date->format('d F Y') }}</strong></div>
+    @endif
+    @if($lines)
+    <table style="width:100%; border-collapse:collapse;">
+        <tr>
+            <th style="text-align:left; padding:5px 8px; border-bottom:1px solid #cbd5e1;">Invoice Number</th>
+            <th style="text-align:right; padding:5px 8px; border-bottom:1px solid #cbd5e1;">Amount (Rs.)</th>
+        </tr>
+        @foreach($lines as $line)
+        <tr>
+            <td style="padding:5px 8px; border-bottom:1px solid #e2e8f0;">{{ $line['number'] ?: '-' }}</td>
+            <td style="padding:5px 8px; border-bottom:1px solid #e2e8f0; text-align:right;">{{ $line['amount'] ? money($line['amount']) : '-' }}</td>
+        </tr>
+        @endforeach
+        @if($payment->invoice_amount && count($lines) > 1)
+        <tr>
+            <td style="padding:6px 8px;"><strong>Total</strong></td>
+            <td style="padding:6px 8px; text-align:right;"><strong>{{ money($payment->invoice_amount) }}</strong></td>
+        </tr>
+        @endif
+    </table>
+    @endif
+</div>
+@endif
+
+@if($payment->dn_number || $payment->po_number)
+<div class="section">
+    <div class="section-title">Reference Details</div>
     <table class="info-table">
-        @if($payment->invoice_number)
-        <tr><td class="label">Invoice Number</td><td class="value">{{ $payment->invoice_number }}</td></tr>
-        @endif
-        @if($payment->invoice_date)
-        <tr><td class="label">Invoice Date</td><td class="value">{{ $payment->invoice_date->format('d F Y') }}</td></tr>
-        @endif
-        @if($payment->invoice_amount)
-        <tr><td class="label">Invoice Amount</td><td class="value">Rs. {{ money($payment->invoice_amount) }}</td></tr>
-        @endif
         @if($payment->dn_number)
         <tr><td class="label">DN Number</td><td class="value">{{ $payment->dn_number }}</td></tr>
         @endif

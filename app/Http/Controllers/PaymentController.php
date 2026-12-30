@@ -231,14 +231,32 @@ class PaymentController extends Controller
         abort_unless($payment->status === 'paid', 422, 'Payment must be paid first.');
         abort_unless(Auth::user()->canManagePayments() || Auth::user()->isApprover(), 403);
 
-        $payment->update($request->validate([
-            'invoice_number'  => 'nullable|string|max:100',
-            'invoice_date'    => 'nullable|date',
-            'invoice_amount'  => 'nullable|numeric|min:0.01|max:9999999999999',
-            'dn_number'       => 'nullable|string|max:100',
-            'po_number'       => 'nullable|string|max:100',
-            'additional_info' => 'nullable|string|max:2000',
-        ]));
+        $data = $request->validate([
+            'invoices'          => 'nullable|array|max:30',
+            'invoices.*.number' => 'nullable|string|max:100',
+            'invoices.*.amount' => 'nullable|numeric|min:0.01|max:9999999999999',
+            'invoice_date'      => 'nullable|date',
+            'dn_number'         => 'nullable|string|max:100',
+            'po_number'         => 'nullable|string|max:100',
+            'additional_info'   => 'nullable|string|max:2000',
+        ], [], ['invoices.*.amount' => 'invoice amount', 'invoices.*.number' => 'invoice number']);
+
+        // Drop rows left completely blank
+        $lines = collect($data['invoices'] ?? [])
+            ->filter(fn($l) => array_filter($l))
+            ->map(fn($l) => ['number' => $l['number'] ?? null, 'amount' => $l['amount'] ?? null])
+            ->values();
+
+        $payment->update([
+            'invoices'        => $lines->all() ?: null,
+            'invoice_number'  => $lines->pluck('number')->filter()->implode(', ') ?: null,
+            'invoice_date'    => $data['invoice_date'] ?? null,
+            // A total is only meaningful when every invoice has its amount
+            'invoice_amount'  => $lines->isNotEmpty() && $lines->every(fn($l) => $l['amount'] !== null) ? $lines->sum('amount') : null,
+            'dn_number'       => $data['dn_number'] ?? null,
+            'po_number'       => $data['po_number'] ?? null,
+            'additional_info' => $data['additional_info'] ?? null,
+        ]);
 
         return $this->buildAdvice($payment->fresh());
     }

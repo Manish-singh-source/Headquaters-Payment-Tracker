@@ -79,22 +79,23 @@
                 <div class="text-xs text-slate-400 mb-0.5">Bank Account</div>
                 <div class="text-sm text-slate-700">{{ $payment->bankAccount?->name ?? '—' }}</div>
             </div>
-            @if($payment->invoice_number)
-            <div>
-                <div class="text-xs text-slate-400 mb-0.5">Invoice Number</div>
-                <div class="text-sm text-slate-700">{{ $payment->invoice_number }}</div>
-            </div>
-            @endif
             @if($payment->invoice_date)
             <div>
                 <div class="text-xs text-slate-400 mb-0.5">Invoice Date</div>
                 <div class="text-sm text-slate-700">{{ $payment->invoice_date->format('d M Y') }}</div>
             </div>
             @endif
-            @if($payment->invoice_amount)
-            <div>
-                <div class="text-xs text-slate-400 mb-0.5">Invoice Amount</div>
-                <div class="text-sm text-slate-700">₹{{ money($payment->invoice_amount) }}</div>
+            @if($payment->invoiceLines())
+            <div class="col-span-2 md:col-span-3">
+                <div class="text-xs text-slate-400 mb-0.5">Invoices</div>
+                @foreach($payment->invoiceLines() as $line)
+                <div class="text-sm text-slate-700">
+                    {{ $line['number'] ?: 'No number' }} @if($line['amount']) · ₹{{ money($line['amount']) }}@endif
+                </div>
+                @endforeach
+                @if($payment->invoice_amount && count($payment->invoiceLines()) > 1)
+                <div class="text-sm font-semibold text-slate-800">Total ₹{{ money($payment->invoice_amount) }}</div>
+                @endif
             </div>
             @endif
             @if($payment->dn_number)

@@ -8,7 +8,7 @@ class Payment extends Model
 {
     protected $fillable = [
         'payment_number', 'payment_date', 'payee', 'description',
-        'invoice_number', 'invoice_date', 'invoice_amount', 'dn_number', 'po_number', 'additional_info',
+        'invoices', 'invoice_number', 'invoice_date', 'invoice_amount', 'dn_number', 'po_number', 'additional_info',
         'amount_due', 'amount_to_release', 'remarks', 'status',
         'bank_account_id', 'requested_by', 'approved_by', 'paid_by',
         'approved_at', 'paid_at', 'utr_number', 'rejection_reason',
@@ -18,6 +18,7 @@ class Payment extends Model
 
     protected $casts = [
         'payment_date' => 'date',
+        'invoices' => 'array',
         'invoice_date' => 'date',
         'invoice_amount' => 'decimal:2',
         'approved_at' => 'datetime',
@@ -29,6 +30,21 @@ class Payment extends Model
         'amount_to_release' => 'decimal:2',
         'payment_advice_generated' => 'boolean',
     ];
+
+    /** Invoice rows to display; advices saved before multiple invoices have only the single fields. */
+    public function invoiceLines(): array
+    {
+        if ($this->invoices) {
+            return $this->invoices;
+        }
+        if (! $this->invoice_number && ! $this->invoice_amount) {
+            return [];
+        }
+        return [[
+            'number' => $this->invoice_number,
+            'amount' => $this->invoice_amount,
+        ]];
+    }
 
     public function bankAccount() { return $this->belongsTo(BankAccount::class); }
     public function requestedBy() { return $this->belongsTo(User::class, 'requested_by'); }
