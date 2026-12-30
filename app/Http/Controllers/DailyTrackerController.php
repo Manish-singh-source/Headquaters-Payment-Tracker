@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ListExport;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Models\Adjustment;
 use App\Models\BankAccount;
 use App\Models\Payment;
@@ -13,6 +15,31 @@ use Illuminate\Http\Request;
 class DailyTrackerController extends Controller
 {
     public function index(Request $request)
+    {
+        return view('daily-tracker.index', $this->data($request));
+    }
+
+    /** Excel download of the tracker for the selected dates. */
+    public function export(Request $request)
+    {
+        $d = $this->data($request);
+        $from = $d['fromDate']->format('d-m-Y');
+        $to = $d['toDate']->format('d-m-Y');
+
+        $rows = $d['entriesWithBalance']->map(fn($e) => [
+            Carbon::parse($e['date'])->format('d-m-Y'), ucfirst($e['type']), $e['description'], $e['bank'],
+            $e['reference'], (float) $e['debit'], (float) $e['credit'], round((float) $e['balance'], 2),
+        ])->all();
+        array_unshift($rows, [$from, null, 'Opening Balance', null, null, null, null, (float) $d['openingBalance']]);
+        $rows[] = [$to, null, 'Closing Balance', null, null,
+            (float) $d['entriesWithBalance']->sum('debit'), (float) $d['entriesWithBalance']->sum('credit'), (float) $d['closingBalance']];
+
+        return Excel::download(new ListExport(
+            ['Date', 'Type', 'Description', 'Bank', 'Reference', 'Debit', 'Credit', 'Balance'], $rows
+        ), "daily-tracker-{$from}-to-{$to}.xlsx");
+    }
+
+    private function data(Request $request): array
     {
         $fromDate = $request->from_date ? Carbon::parse($request->from_date) : Carbon::today()->subDays(30);
         $toDate   = $request->to_date   ? Carbon::parse($request->to_date)   : Carbon::today();
@@ -91,9 +118,9 @@ class DailyTrackerController extends Controller
                 $entriesWithBalance->push(array_merge($entry, ['balance' => $running]));
             }
         }
-        return view('daily-tracker.index', compact(
+        return compact(
             'entriesWithBalance', 'fromDate', 'toDate', 'search',
             'openingBalance', 'closingBalance', 'daySummary', 'bankAccounts'
-        ));
+        );
     }
 }

@@ -91,6 +91,12 @@
                 <div class="text-sm text-slate-700">{{ $payment->invoice_date->format('d M Y') }}</div>
             </div>
             @endif
+            @if($payment->invoice_amount)
+            <div>
+                <div class="text-xs text-slate-400 mb-0.5">Invoice Amount</div>
+                <div class="text-sm text-slate-700">₹{{ money($payment->invoice_amount) }}</div>
+            </div>
+            @endif
             @if($payment->dn_number)
             <div>
                 <div class="text-xs text-slate-400 mb-0.5">DN Number</div>

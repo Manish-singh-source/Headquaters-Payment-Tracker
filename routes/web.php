@@ -19,6 +19,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('area:dashboard')->name('dashboard');
 
     // Payments
+    Route::get('/payments/export', [PaymentController::class, 'export'])->middleware('area:payments')->name('payments.export');
     Route::resource('payments', PaymentController::class)->middleware('area:payments')->except(['destroy']);
     Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])->middleware('area:payments')->name('payments.destroy');
     Route::post('/payments/{payment}/approve', [PaymentController::class, 'approve'])->middleware('area:payments')->name('payments.approve');
@@ -30,6 +31,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/payments/{payment}/advice', [PaymentController::class, 'storeAdvice'])->middleware('area:payments')->name('payments.advice.store');
 
     // Receipts
+    Route::get('/receipts/export', [ReceiptController::class, 'export'])->middleware('area:receipts')->name('receipts.export');
     Route::get('/receipts', [ReceiptController::class, 'index'])->middleware('area:receipts')->name('receipts.index');
     Route::post('/receipts', [ReceiptController::class, 'store'])->middleware('area:receipts')->name('receipts.store');
     Route::get('/receipts/{receipt}/edit', [ReceiptController::class, 'edit'])->middleware('area:receipts')->name('receipts.edit');
@@ -38,6 +40,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->middleware('area:receipts')->name('receipts.destroy');
 
     // Daily Tracker
+    Route::get('/daily-tracker/export', [DailyTrackerController::class, 'export'])->middleware('area:daily-tracker')->name('daily-tracker.export');
     Route::get('/daily-tracker', [DailyTrackerController::class, 'index'])->middleware('area:daily-tracker')->name('daily-tracker.index');
 
     // Bank Reconciliation

@@ -55,6 +55,8 @@ class SettingsController extends Controller
 
     public function storeUser(Request $request)
     {
+        abort_unless(Auth::user()->canManageUsers(), 403);
+
         $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
@@ -74,10 +76,12 @@ class SettingsController extends Controller
 
     public function updateUser(Request $request, User $user)
     {
+        abort_unless(Auth::user()->canManageUsers(), 403);
+
         if ($user->isSuperAdmin()) {
             abort_unless(Auth::user()->isSuperAdmin(), 403);
-            $user->update(['role' => 'director', 'is_active' => true]);
-            return back()->with('success', 'SV Director remains protected as Super Admin.');
+            $user->update(['role' => 'super_admin', 'is_active' => true]);
+            return back()->with('success', 'Super Admin account is protected.');
         }
 
         $request->validate([

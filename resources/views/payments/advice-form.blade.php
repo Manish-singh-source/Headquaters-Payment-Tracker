@@ -21,7 +21,7 @@
                 <div class="text-sm font-semibold text-slate-800">{{ $payment->payee }}</div>
             </div>
             <div>
-                <div class="text-xs text-slate-400 mb-0.5">Amount paid</div>
+                <div class="text-xs text-slate-400 mb-0.5">Final payment</div>
                 <div class="text-sm font-bold text-indigo-700">₹{{ money($payment->amount_to_release) }}</div>
             </div>
             <div>
@@ -36,7 +36,10 @@
         <h2 class="text-base font-semibold text-slate-800 mb-1">Invoice &amp; reference details</h2>
         <p class="text-xs text-slate-400 mb-5">These are printed on the payment advice PDF. All fields are optional; blank ones are left out of the PDF.</p>
 
-        <form method="POST" action="{{ route('payments.advice.store', $payment) }}" class="space-y-5">
+        <form method="POST" action="{{ route('payments.advice.store', $payment) }}" class="space-y-5"
+              x-data="{ invoice: @js((string) old('invoice_amount', $payment->invoice_amount)), paid: {{ (float) $payment->amount_to_release }},
+                        get balance() { return Math.round((this.invoice - this.paid) * 100) / 100 },
+                        inr(v) { return '₹' + Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
             @csrf
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
@@ -48,6 +51,17 @@
                     <label class="block text-sm font-medium text-slate-700 mb-1.5">Invoice Date</label>
                     <input type="date" name="invoice_date" value="{{ old('invoice_date', $payment->invoice_date?->format('Y-m-d')) }}" class="{{ $field }}">
                     @error('invoice_date')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Invoice Amount (₹)</label>
+                    <input type="number" name="invoice_amount" x-model="invoice" value="{{ old('invoice_amount', $payment->invoice_amount) }}" step="0.01" min="0.01" placeholder="0.00" class="{{ $field }}">
+                    @error('invoice_amount')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Final Payment (₹)</label>
+                    <input type="text" value="{{ money($payment->amount_to_release) }}" readonly class="{{ $field }}">
+                    <p class="text-xs text-slate-400 mt-1" x-show="invoice !== ''" x-cloak
+                       x-text="balance > 0 ? 'Balance pending: ' + inr(balance) : (balance < 0 ? 'Paid over invoice: ' + inr(balance) : 'Invoice fully paid')"></p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1.5">DN Number (Debit Note)</label>

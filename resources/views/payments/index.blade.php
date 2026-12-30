@@ -4,6 +4,9 @@
 @section('breadcrumb', 'Manage payment requests and approvals')
 
 @section('header-actions')
+    <a href="{{ route('payments.export', request()->query()) }}" class="btn-dark" style="font-size:0.75rem; padding:0.4rem 0.875rem;">
+        Export Excel
+    </a>
     @if(auth()->user()->canManagePayments())
     <button onclick="document.getElementById('bulkModal').style.display='flex'" class="btn-dark" style="font-size:0.75rem; padding:0.4rem 0.875rem;">
         <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>

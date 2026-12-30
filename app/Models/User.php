@@ -28,11 +28,10 @@ class User extends Authenticatable
         ];
     }
 
-    /** SV Director is the system-wide super administrator. */
+    /** System-wide super administrator. Decided by role only: names can be edited by the user. */
     public function isSuperAdmin(): bool
     {
-        return $this->role === 'super_admin'
-            || strcasecmp(trim((string) $this->name), 'SV Director') === 0;
+        return $this->role === 'super_admin';
     }
 
     public function isAdmin(): bool { return $this->isSuperAdmin() || $this->role === 'admin'; }
@@ -42,20 +41,25 @@ class User extends Authenticatable
 
     public function canAccess(string $area): bool
     {
-        if ($this->isSuperAdmin() || $this->role === 'admin') return true;
+        // Accounts see everything admin sees; approve/reject stays with isApprover().
+        if ($this->isSuperAdmin() || in_array($this->role, ['admin', 'accounts'], true)) return true;
 
         return match ($area) {
-            'dashboard', 'payments' => in_array($this->role, ['director', 'approver', 'accounts'], true),
-            // Ledger / balance views: not for accounts (they work on payments and receipts only)
-            'daily-tracker', 'reports' => in_array($this->role, ['director', 'approver'], true),
-            'receipts', 'bank-reconciliation' => in_array($this->role, ['director', 'accounts'], true),
+            'dashboard', 'payments', 'daily-tracker', 'reports' => in_array($this->role, ['director', 'approver'], true),
+            'receipts', 'bank-reconciliation' => $this->role === 'director',
             'settings' => false,
             default => false,
         };
     }
 
-    /** Accounts staff do the day-to-day entries; they must not see bank balances, opening/closing or ledgers. */
+    /** Bank balances, opening/closing and ledgers are visible to every role. */
     public function canViewBalances(): bool
+    {
+        return true;
+    }
+
+    /** Accounts can view users but not change them: otherwise they could give themselves an approving role. */
+    public function canManageUsers(): bool
     {
         return $this->isSuperAdmin() || $this->role !== 'accounts';
     }

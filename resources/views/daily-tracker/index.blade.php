@@ -3,6 +3,12 @@
 @section('page-title', 'Daily Tracker')
 @section('breadcrumb', 'All transactions with running bank balance')
 
+@section('header-actions')
+    <a href="{{ route('daily-tracker.export', request()->query()) }}" class="btn-dark" style="font-size:0.75rem; padding:0.4rem 0.875rem;">
+        Export Excel
+    </a>
+@endsection
+
 @section('content')
 
 {{-- Filter --}}

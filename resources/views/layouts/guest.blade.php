@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'IIPL Payment Tracker') }}</title>
+        <title>{{ config('app.name', 'InovizIdeas Pvt Ltd') }}</title>
         <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpg') }}?v=1">
 
         <!-- Fonts -->
@@ -46,10 +46,10 @@
             <div class="auth-shell">
                 <section class="auth-brand">
                     <div>
-                        <a href="/" aria-label="IIPL Payment Tracker">
-                            <img src="{{ asset('logo.jpg') }}" alt="IIPL" class="auth-logo">
+                        <a href="/" aria-label="InovizIdeas Pvt Ltd">
+                            <img src="{{ asset('logo.jpg') }}" alt="InovizIdeas Pvt Ltd" class="auth-logo">
                         </a>
-                        <div class="auth-brand-name">IIPL Payment Tracker</div>
+                        <div class="auth-brand-name">InovizIdeas Pvt Ltd</div>
                         <p class="auth-brand-copy">A clear, controlled workspace for payments, receipts, approvals and bank reconciliation.</p>
                     </div>
                     <div>

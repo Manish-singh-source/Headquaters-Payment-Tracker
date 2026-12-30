@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ListExport;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Models\BankAccount;
 use App\Models\Receipt;
 use Illuminate\Http\Request;
@@ -10,6 +12,27 @@ use Illuminate\Support\Facades\Auth;
 class ReceiptController extends Controller
 {
     public function index(Request $request)
+    {
+        $receipts = $this->filtered($request)->paginate(20)->withQueryString();
+        $bankAccounts = BankAccount::where('is_active', true)->get();
+
+        return view('receipts.index', compact('receipts', 'bankAccounts'));
+    }
+
+    /** Excel download of the list, with the same filters as the page. */
+    public function export(Request $request)
+    {
+        $rows = $this->filtered($request)->get()->map(fn($r) => [
+            $r->receipt_number, $r->receipt_date->format('d-m-Y'), $r->debtor, (float) $r->amount,
+            $r->reference_number, $r->bankAccount?->name, $r->createdBy?->name, $r->remarks,
+        ])->all();
+
+        return Excel::download(new ListExport([
+            'Receipt No', 'Date', 'Received From', 'Amount', 'Reference / UTR', 'Bank', 'Added By', 'Remarks',
+        ], $rows), 'receipts-' . now()->format('Y-m-d') . '.xlsx');
+    }
+
+    private function filtered(Request $request)
     {
         $query = Receipt::with('createdBy', 'bankAccount')->orderBy('receipt_date', 'desc');
 
@@ -27,10 +50,7 @@ class ReceiptController extends Controller
             $query->whereDate('receipt_date', '<=', $request->to_date);
         }
 
-        $receipts = $query->paginate(20)->withQueryString();
-        $bankAccounts = BankAccount::where('is_active', true)->get();
-
-        return view('receipts.index', compact('receipts', 'bankAccounts'));
+        return $query;
     }
 
     public function store(Request $request)

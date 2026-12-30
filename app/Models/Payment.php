@@ -8,7 +8,7 @@ class Payment extends Model
 {
     protected $fillable = [
         'payment_number', 'payment_date', 'payee', 'description',
-        'invoice_number', 'invoice_date', 'dn_number', 'po_number', 'additional_info',
+        'invoice_number', 'invoice_date', 'invoice_amount', 'dn_number', 'po_number', 'additional_info',
         'amount_due', 'amount_to_release', 'remarks', 'status',
         'bank_account_id', 'requested_by', 'approved_by', 'paid_by',
         'approved_at', 'paid_at', 'utr_number', 'rejection_reason',
@@ -19,6 +19,7 @@ class Payment extends Model
     protected $casts = [
         'payment_date' => 'date',
         'invoice_date' => 'date',
+        'invoice_amount' => 'decimal:2',
         'approved_at' => 'datetime',
         'paid_at' => 'datetime',
         'rejected_at' => 'datetime',

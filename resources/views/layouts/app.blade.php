@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Dashboard') — IIPL Payment Tracker</title>
+    <title>@yield('title', 'Dashboard') — InovizIdeas Pvt Ltd</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/jpeg" href="{{ asset('logo.jpg') }}?v=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -249,10 +249,10 @@
     <div class="app-topbar" style="display:flex; align-items:center; gap:1rem; padding:0.75rem 1.5rem; border-bottom:1px solid #1a1a1a;">
         <div style="display:flex; align-items:center; gap:0.6rem; flex:1; min-width:0;">
             <div style="width:2.25rem; height:2.25rem; background:#F5C518; border-radius:0.5rem; overflow:hidden; shrink:0; flex-shrink:0;">
-                <img src="{{ asset('logo.jpg') }}" alt="IIPL" style="width:100%; height:100%; object-fit:contain;">
+                <img src="{{ asset('logo.jpg') }}" alt="InovizIdeas Pvt Ltd" style="width:100%; height:100%; object-fit:contain;">
             </div>
             <div>
-                <div style="font-size:0.875rem; font-weight:700; color:#F5C518; line-height:1.1;">IIPL</div>
+                <div style="font-size:0.875rem; font-weight:700; color:#F5C518; line-height:1.1; white-space:nowrap;">InovizIdeas Pvt Ltd</div>
                 <div class="brand-subtitle" style="font-size:0.78rem; color:#666; line-height:1.1;">Payment Tracker</div>
             </div>
             <div style="width:1px; height:1.75rem; background:#222; margin:0 0.5rem;"></div>
@@ -295,7 +295,6 @@
             $rejectedCount = \App\Models\Payment::where('status','rejected')
                 ->whereNull('dismissed_at')
                 ->where('rejected_at', '>=', now()->subDays(30))
-                ->when(! auth()->user()->isApprover(), fn($q) => $q->where('requested_by', auth()->id()))
                 ->count();
         @endphp
 
@@ -333,7 +332,7 @@
             Bank reconciliation
         </a>
         @endif
-        @if(auth()->user()->isAdmin() || auth()->user()->isDirector())
+        @if(auth()->user()->isAdmin() || auth()->user()->isDirector() || auth()->user()->isAccounts())
         <a href="{{ route('settings.index') }}" class="nav-tab {{ request()->routeIs('settings.*') ? 'active' : '' }}">
             Settings
         </a>
@@ -353,7 +352,7 @@
             @if(auth()->user()->canAccess('receipts'))<a href="{{ route('receipts.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('receipts.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Receipts</a>@endif
             @if(auth()->user()->canAccess('reports'))<a href="{{ route('reports.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('reports.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none; border-bottom:1px solid #222;">Summary</a>@endif
             @if(auth()->user()->canAccess('bank-reconciliation'))<a href="{{ route('bank-reconciliation.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('bank-reconciliation.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none;">Bank reconciliation</a>@endif
-            @if(auth()->user()->isAdmin() || auth()->user()->isDirector())<a href="{{ route('settings.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('settings.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none;">Settings</a>@endif
+            @if(auth()->user()->isAdmin() || auth()->user()->isDirector() || auth()->user()->isAccounts())<a href="{{ route('settings.index') }}" style="display:block; padding:0.6rem 1rem; color:{{ request()->routeIs('settings.*') ? '#F5C518' : '#ccc' }}; font-size:0.85rem; text-decoration:none;">Settings</a>@endif
         </div>
     </div>
 </header>

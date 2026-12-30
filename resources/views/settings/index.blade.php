@@ -136,6 +136,7 @@
 
     {{-- Users --}}
     <div class="space-y-4">
+        @if(auth()->user()->canManageUsers())
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
             <h3 class="text-sm font-semibold text-slate-800 mb-4">Add User</h3>
             <form method="POST" action="{{ route('settings.users.store') }}" class="space-y-4">
@@ -171,6 +172,7 @@
                 </button>
             </form>
         </div>
+        @endif
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100">
@@ -194,6 +196,8 @@
                         <td class="px-5 py-3 text-center">
                             @if($user->isSuperAdmin())
                                 <span class="inline-flex px-2 py-0.5 bg-yellow-100 text-yellow-700 text-xs rounded-full font-semibold">Super Admin</span>
+                            @elseif(! auth()->user()->canManageUsers())
+                                <span class="text-xs">{{ ucfirst($user->role) }}</span>
                             @else
                                 <form method="POST" action="{{ route('settings.users.update', $user) }}">
                                     @csrf @method('PUT')

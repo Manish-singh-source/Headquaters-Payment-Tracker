@@ -54,13 +54,13 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Total Amount Due (₹) <span class="text-red-500">*</span></label>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Amount to be Paid (₹) <span class="text-red-500">*</span></label>
                     <input type="number" name="amount_due" value="{{ old('amount_due', $payment->amount_due ?? '') }}" required step="0.01" min="0.01" placeholder="0.00"
                            class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 @error('amount_due') border-red-300 @enderror">
                     @error('amount_due')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Amount to Release (₹) <span class="text-red-500">*</span></label>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Amount to be Released (₹) <span class="text-red-500">*</span></label>
                     <input type="number" name="amount_to_release" value="{{ old('amount_to_release', $payment->amount_to_release ?? '') }}" required step="0.01" min="0.01" placeholder="0.00"
                            class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 @error('amount_to_release') border-red-300 @enderror">
                     @error('amount_to_release')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror

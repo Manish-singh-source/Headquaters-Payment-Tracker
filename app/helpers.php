@@ -5,6 +5,10 @@ if (! function_exists('money')) {
     function money($value): string
     {
         $value = round((float) $value, 2);
-        return number_format($value, fmod($value, 1) == 0.0 ? 0 : 2);
+        [$whole, $paise] = explode('.', number_format(abs($value), 2, '.', ''));
+        // Indian grouping: last three digits, then groups of two (1,00,000)
+        $whole = preg_replace('/(?<=\d)(?=(\d\d)*\d{3}$)/', ',', $whole);
+
+        return ($value < 0 ? '-' : '') . $whole . ($paise === '00' ? '' : ".$paise");
     }
 }

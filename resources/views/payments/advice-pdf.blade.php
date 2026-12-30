@@ -244,9 +244,9 @@
     <div class="header-left">
         @php $logoFile = public_path('logo.jpg'); @endphp
         @if(is_file($logoFile))
-            <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($logoFile)) }}" alt="Inoviz Ideas Pvt Ltd" style="height:52px;">
+            <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents($logoFile)) }}" alt="InovizIdeas Pvt Ltd" style="height:52px;">
         @else
-            <div class="company-name">INOVIZ IDEAS PVT LTD</div>
+            <div class="company-name">INOVIZIDEAS PVT LTD</div>
         @endif
     </div>
     <div class="header-right">
@@ -287,7 +287,7 @@
 </div>
 
 {{-- Invoice & reference details --}}
-@if($payment->invoice_number || $payment->invoice_date || $payment->dn_number || $payment->po_number)
+@if($payment->invoice_number || $payment->invoice_date || $payment->invoice_amount || $payment->dn_number || $payment->po_number)
 <div class="section">
     <div class="section-title">Invoice &amp; Reference Details</div>
     <table class="info-table">
@@ -296,6 +296,9 @@
         @endif
         @if($payment->invoice_date)
         <tr><td class="label">Invoice Date</td><td class="value">{{ $payment->invoice_date->format('d F Y') }}</td></tr>
+        @endif
+        @if($payment->invoice_amount)
+        <tr><td class="label">Invoice Amount</td><td class="value">Rs. {{ money($payment->invoice_amount) }}</td></tr>
         @endif
         @if($payment->dn_number)
         <tr><td class="label">DN Number</td><td class="value">{{ $payment->dn_number }}</td></tr>
@@ -309,9 +312,17 @@
 
 {{-- Amount Box --}}
 <div class="amount-box">
-    <div class="amount-label">Amount Paid</div>
+    <div class="amount-label">Final Payment</div>
     <div class="amount-value">Rs. {{ money($payment->amount_to_release) }}</div>
-    @if($payment->amount_due != $payment->amount_to_release)
+    @if($payment->invoice_amount)
+        @php $balance = round($payment->invoice_amount - $payment->amount_to_release, 2); @endphp
+        <div class="amount-secondary">
+            Invoice amount: Rs. {{ money($payment->invoice_amount) }}
+            @if($balance > 0) &nbsp;|&nbsp; Balance: Rs. {{ money($balance) }}
+            @elseif($balance < 0) &nbsp;|&nbsp; Paid over invoice: Rs. {{ money(abs($balance)) }}
+            @endif
+        </div>
+    @elseif($payment->amount_due != $payment->amount_to_release)
         <div class="amount-secondary">Total due: Rs. {{ money($payment->amount_due) }}</div>
     @endif
 </div>
@@ -320,12 +331,14 @@
 <div class="section">
     <div class="section-title">Transaction Reference</div>
 
+    @if($payment->utr_number)
     <div class="utr-box">
         <div class="utr-label">UTR / Reference Number</div>
         <div class="utr-value">{{ $payment->utr_number }}</div>
     </div>
 
     <hr class="divider">
+    @endif
 
     <table class="info-table">
         <tr>
@@ -361,7 +374,7 @@
     <div class="footer-left">
         <div class="footer-note">
             This is a computer-generated payment advice.<br>
-            Inoviz Ideas Pvt Ltd &nbsp;|&nbsp; {{ now()->format('d M Y') }}
+            InovizIdeas Pvt Ltd &nbsp;|&nbsp; {{ now()->format('d M Y') }}
         </div>
     </div>
     <div class="footer-right">

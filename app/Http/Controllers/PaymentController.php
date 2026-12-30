@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ListExport;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Models\BankAccount;
 use App\Models\Payment;
 use App\Models\PaymentAdvice;
@@ -12,6 +14,31 @@ use Illuminate\Support\Facades\Auth;
 class PaymentController extends Controller
 {
     public function index(Request $request)
+    {
+        $payments = $this->filtered($request)->paginate(20)->withQueryString();
+        $bankAccounts = BankAccount::where('is_active', true)->get();
+
+        return view('payments.index', compact('payments', 'bankAccounts'));
+    }
+
+    /** Excel download of the list, with the same filters as the page. */
+    public function export(Request $request)
+    {
+        $rows = $this->filtered($request)->get()->map(fn($p) => [
+            $p->payment_number, $p->payment_date->format('d-m-Y'), $p->payee,
+            (float) $p->amount_due, (float) $p->amount_to_release, ucfirst($p->status),
+            $p->paid_at?->format('d-m-Y'), $p->utr_number, $p->bankAccount?->name,
+            $p->requestedBy?->name, $p->approvedBy?->name, $p->invoice_number,
+            $p->invoice_amount === null ? null : (float) $p->invoice_amount, $p->remarks,
+        ])->all();
+
+        return Excel::download(new ListExport([
+            'Payment No', 'Date', 'Payee', 'Amount to be Paid', 'Amount to be Released', 'Status',
+            'Paid On', 'UTR Number', 'Bank', 'Requested By', 'Approved By', 'Invoice No', 'Invoice Amount', 'Remarks',
+        ], $rows), 'payments-' . now()->format('Y-m-d') . '.xlsx');
+    }
+
+    private function filtered(Request $request)
     {
         $query = Payment::with('requestedBy', 'approvedBy', 'rejectedBy', 'bankAccount')
             ->orderBy('created_at', 'desc');
@@ -34,10 +61,7 @@ class PaymentController extends Controller
             $query->whereDate('payment_date', '<=', $request->to_date);
         }
 
-        $payments = $query->paginate(20)->withQueryString();
-        $bankAccounts = BankAccount::where('is_active', true)->get();
-
-        return view('payments.index', compact('payments', 'bankAccounts'));
+        return $query;
     }
 
     public function create()
@@ -210,6 +234,7 @@ class PaymentController extends Controller
         $payment->update($request->validate([
             'invoice_number'  => 'nullable|string|max:100',
             'invoice_date'    => 'nullable|date',
+            'invoice_amount'  => 'nullable|numeric|min:0.01|max:9999999999999',
             'dn_number'       => 'nullable|string|max:100',
             'po_number'       => 'nullable|string|max:100',
             'additional_info' => 'nullable|string|max:2000',

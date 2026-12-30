@@ -32,11 +32,10 @@ class DashboardController extends Controller
             ->orderBy('payment_date')
             ->get();
 
-        // Rejected in the last 30 days and not yet corrected. Approvers see all, others see their own requests.
+        // Rejected in the last 30 days and not yet corrected.
         $rejectedPayments = Payment::where('status', 'rejected')
             ->whereNull('dismissed_at')
             ->where('rejected_at', '>=', now()->subDays(30))
-            ->when(! auth()->user()->isApprover(), fn($q) => $q->where('requested_by', auth()->id()))
             ->with('requestedBy', 'rejectedBy')
             ->orderByDesc('rejected_at')
             ->get();

@@ -10,13 +10,13 @@ class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
-        // The application identifies the protected Super Admin by the SV Director name.
+        // The protected Super Admin is identified by the super_admin role.
         $user = User::updateOrCreate(
             ['email' => 'admin@iipl.com'],
             [
                 'name' => 'SV Director',
                 'password' => Hash::make('password'),
-                'role' => 'director',
+                'role' => 'super_admin',
                 'is_active' => true,
             ]
         );
